@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v29 -->
+<!-- Safety Leadership Suite — Versione v30 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -110,6 +110,9 @@
           <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-extrabold text-xs md:text-sm bg-slate-100 text-slate-900 shadow-sm transition flex items-center gap-2">
             <span>🎯</span> <span>Gestione Workshop (Link & QR)</span>
           </a>
+          <a href="admin-crea-workshop.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
+            <span>➕</span> <span>Crea Nuovo Workshop</span>
+          </a>
       </div>
       <!-- 2° Livello: Configurazione & Contenuti -->
       <div class="bg-slate-900/90 border-t border-slate-700/80">
@@ -210,190 +213,33 @@
     <!-- 3. SCHEDA B: GESTIONE WORKSHOP E LOGHI DI COPERTINA SU SUPABASE -->
     <section id="screen-workshops" class="hidden space-y-6 no-print">
 
-      <!-- Banner Rapido Collegamento alla Scheda Dedicata Gestione Loghi -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center text-lg font-extrabold shrink-0">
-            🖼️
-          </div>
-          <div>
-            <h3 class="text-xs md:text-sm font-extrabold text-slate-900">
-              Gestione Loghi Copertina Report (Logo Tecnimont in Testata + Logo Safethink a Piè di Pagina & Catalogo Loghi Clienti)
-            </h3>
-            <p class="text-[11px] text-slate-500">
-              Per caricare o sostituire il <strong>Logo Tecnimont</strong>, il <strong>Logo Safethink</strong> o gestire l'archivio dei <strong>Loghi Clienti</strong>, apri la scheda dedicata. Qui sotto puoi attivare/disattivare i loghi per singolo Workshop.
-            </p>
-          </div>
-        </div>
-        <a href="admin-loghi.html" onclick="saveStateToCache()"
-          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold transition flex items-center gap-1.5 shrink-0">
-          <span>🖼️</span> <span>Apri Scheda Gestione Loghi →</span>
-        </a>
-      </div>
-
-      <!-- ===================================================================
-           SEZIONE 2: CREAZIONE NUOVO WORKSHOP CON TICKBOX TECNIMONT E LOGO CLIENTE
-           =================================================================== -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
-        <div class="mb-5">
+      <!-- Barra Azioni Rapide Gestione Workshop -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
           <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
             Tabella Supabase: public.workshops
           </span>
           <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 mt-1">
-            Crea e Gestisci i Workshop
+            Gestione Workshop (Link, QR Code, Filtri & Dossier PDF)
           </h2>
           <p class="text-xs md:text-sm text-slate-500 mt-0.5">
-            Configura i parametri del Workshop, scegli se mostrare il <strong>Logo Tecnimont</strong> e seleziona (o carica al momento) il <strong>Logo del Cliente</strong> per la copertina di stampa.
+            Gestisci i Workshop registrati: apri o chiudi la raccolta, scegli se mostrare il report a fine test, configura <strong>Aziende</strong> e <strong>Ruoli</strong> abilitati, gestisci i loghi di copertina e scarica il Dossier PDF.
           </p>
         </div>
 
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-            + Registra un Nuovo Workshop su Supabase
-          </h3>
-          <div class="grid sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Nome del Workshop *</label>
-              <input id="inputWsName" type="text" placeholder="Es. Workshop Engineering HQ"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Data del Workshop *</label>
-              <input id="inputWsDate" type="date"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Cantiere / Sede *</label>
-              <select id="selectWsSite"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-amber-500">
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Livello del Workshop *</label>
-              <select id="selectWsLevel"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-amber-500">
-                <option value="Top manager">Top manager</option>
-                <option value="Second level">Second level</option>
-                <option value="Baseline">Baseline</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Profilo Partecipanti *</label>
-              <select id="selectWsTarget"
-                class="w-full px-3 py-2.5 rounded-xl border border-amber-400 text-xs font-bold bg-amber-50/50 focus:outline-none focus:border-amber-600">
-                <option value="site">🏗️ Cantiere / Site</option>
-                <option value="office">🏢 Ufficio / Sede (HQ)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Esito a Fine Test *</label>
-              <select id="selectWsShowReport"
-                class="w-full px-3 py-2.5 rounded-xl border border-emerald-400 text-xs font-bold bg-emerald-50/50 focus:outline-none focus:border-emerald-600">
-                <option value="true">📊 Mostra Report Finale</option>
-                <option value="false">🙏 Solo Ringraziamento</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Riga Configurazione Loghi Copertina del Workshop (2 Box Gemelli 50% / 50% con stessa altezza e larghezza) -->
-          <div class="pt-3 border-t border-slate-200 grid md:grid-cols-2 gap-4 items-stretch">
-            <!-- Box 1 (50% larghezza): Loghi Istituzionali Tecnimont + Safethink -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between h-full">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-extrabold text-slate-900">
-                  Loghi Istituzionali in Copertina (1° Logo)
-                </span>
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] shrink-0">1° Logo</span>
-              </div>
-
-              <label class="h-10 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer select-none transition">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <input id="chkWsShowTecnimont" type="checkbox" checked
-                    class="w-4 h-4 accent-amber-600 rounded cursor-pointer shrink-0" />
-                  <span class="text-xs font-bold text-slate-900 truncate">Mostra Loghi Tecnimont + Safethink</span>
-                </div>
-                <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline shrink-0">Testata + Footer</span>
-              </label>
-            </div>
-
-            <!-- Box 2 (50% larghezza): Selezione o Caricamento al momento Logo Cliente -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between h-full">
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <label for="selectWsClientLogo" class="text-xs font-extrabold text-slate-900">
-                    Logo del Cliente in Copertina (2° Logo — Opzionale)
-                  </label>
-                  <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] shrink-0">2° Logo</span>
-                </div>
-
-                <div class="flex items-center gap-2.5">
-                  <select id="selectWsClientLogo" onchange="onWsClientLogoSelectChange()"
-                    class="h-10 flex-grow px-3.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500">
-                    <option value="">🚫 Nessun logo cliente</option>
-                    <option value="__UPLOAD_NEW__">➕ Carica un nuovo logo cliente al momento...</option>
-                  </select>
-                  <div id="selectedWsClientLogoPreview" class="hidden h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 items-center justify-center shrink-0">
-                  </div>
-                </div>
-              </div>
-
-              <!-- Box Caricamento al momento (visibile se si sceglie "+ Carica un nuovo logo cliente al momento...") -->
-              <div id="inlineNewClientLogoBox" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-300 space-y-2.5">
-                <div class="text-[11px] font-extrabold text-amber-950">
-                  ➕ Carica un nuovo Logo Cliente al momento (verrà salvato anche nell'elenco per i prossimi workshop):
-                </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <input id="inputInlineClientName" type="text" placeholder="Nome Cliente (es. ADNOC, Eni...)"
-                    class="flex-grow min-w-[160px] px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
-                  <input id="fileInputInlineClientLogo" type="file" accept="image/*" onchange="handleInlineClientLogoFileSelect(event)"
-                    class="text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer" />
-                  <div id="inlineUploadedClientPreview" class="hidden h-10 px-2.5 rounded-lg bg-white border border-slate-200 items-center gap-2 text-[10px] font-mono text-slate-600"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Riga Configurazione Sottoinsieme Aziende Abilitate per questo Workshop -->
-          <div class="pt-3 border-t border-slate-200">
-            <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs font-extrabold text-slate-900">
-                    🏢 Aziende Abilitate nel Test per questo Workshop (Filtro Candidato)
-                  </span>
-                  <p class="text-[11px] text-slate-500">
-                    Seleziona quali aziende (tra Aziende, Clienti e Contrattisti presenti a sistema) saranno visibili nel menu a tendina di chi compila il test per questo specifico Workshop.
-                  </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span id="newWsCompaniesCounterBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
-                    Tutte selezionate
-                  </span>
-                  <button type="button" onclick="setAllNewWsCompanies(true)"
-                    class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
-                    ✓ Tutte
-                  </button>
-                  <button type="button" onclick="setAllNewWsCompanies(false)"
-                    class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
-                    ✕ Nessuna
-                  </button>
-                </div>
-              </div>
-
-              <div id="newWsAllowedCompaniesContainer" class="grid md:grid-cols-3 gap-3"></div>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end pt-2 border-t border-slate-200">
-            <button onclick="createNewWorkshop()"
-              class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs md:text-sm shadow-sm transition">
-              + Crea Workshop su Supabase
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a href="admin-loghi.html" onclick="saveStateToCache()"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold transition flex items-center gap-1.5">
+            <span>🖼️</span> <span>Loghi Copertina</span>
+          </a>
+          <a href="admin-crea-workshop.html" onclick="saveStateToCache()"
+            class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs md:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5">
+            <span>➕</span> <span>Crea Nuovo Workshop →</span>
+          </a>
         </div>
-
-        <div id="wsFeedbackBanner" class="hidden mt-4 rounded-xl p-3.5 text-xs font-bold border"></div>
       </div>
+
+      <div id="wsFeedbackBanner" class="hidden rounded-xl p-3.5 text-xs font-bold border"></div>
 
       <!-- Tabella Workshop Attivi -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
@@ -409,7 +255,7 @@
               <tr class="border-b-2 border-slate-200 uppercase text-[11px] tracking-wider text-slate-500 bg-slate-50">
                 <th class="py-3.5 px-3.5">Workshop & Codice ID</th>
                 <th class="py-3.5 px-3 whitespace-nowrap">Profilo & Livello</th>
-                <th class="py-3.5 px-3 whitespace-nowrap">Data, Sede & Aziende Test</th>
+                <th class="py-3.5 px-3 whitespace-nowrap">Data, Sede, Aziende & Ruoli</th>
                 <th class="py-3.5 px-3 whitespace-nowrap">Loghi Copertina Report</th>
                 <th class="py-3.5 px-3 text-center whitespace-nowrap">Stato Link</th>
                 <th class="py-3.5 px-3 text-center whitespace-nowrap">Esito Fine Test</th>
@@ -482,6 +328,52 @@
         <button type="button" id="btnSaveModalWsCompanies" onclick="saveModalWsAllowedCompanies()"
           class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition">
           💾 Salva Aziende Abilitate per il Workshop
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODALE SELEZIONE RUOLI ABILITATI PER UN WORKSHOP ESISTENTE -->
+  <div id="workshopRolesModal" onclick="if(event.target===this) closeWorkshopRolesModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 border border-slate-200 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[11px] font-extrabold uppercase">Filtro Ruoli Workshop</span>
+          <h3 id="rolesModalWsTitle" class="text-lg font-extrabold text-slate-900 mt-1">Nome Workshop</h3>
+        </div>
+        <button onclick="closeWorkshopRolesModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p class="text-xs text-slate-500">
+          Spunta i ruoli / funzioni che vuoi rendere selezionabili dai candidati che aprono il link di questo Workshop:
+        </p>
+        <div class="flex items-center gap-1.5">
+          <span id="modalWsRolesCounterBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
+            0 selezionati
+          </span>
+          <button type="button" onclick="setAllModalWsRoles(true)"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
+            ✓ Seleziona Tutti
+          </button>
+          <button type="button" onclick="setAllModalWsRoles(false)"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
+            ✕ Deseleziona Tutti
+          </button>
+        </div>
+      </div>
+
+      <div id="modalWsAllowedRolesContainer" class="grid sm:grid-cols-2 md:grid-cols-3 gap-2.5 overflow-y-auto py-1 flex-grow"></div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 mt-4 border-t border-slate-100">
+        <button type="button" onclick="closeWorkshopRolesModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition">
+          Annulla
+        </button>
+        <button type="button" id="btnSaveModalWsRoles" onclick="saveModalWsAllowedRoles()"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm transition">
+          💾 Salva Ruoli Abilitati per il Workshop
         </button>
       </div>
     </div>
@@ -880,6 +772,16 @@
             } catch (e) {}
           }
         }
+        let allowedRoles = Array.isArray(w.allowed_roles) ? w.allowed_roles : null;
+        if (!allowedRoles) {
+          const fbR = getStoredVal(`sl_ws_roles_${w.id}`);
+          if (fbR) {
+            try {
+              const pr = JSON.parse(fbR);
+              if (Array.isArray(pr)) allowedRoles = pr;
+            } catch (e) {}
+          }
+        }
         return {
           id: w.id,
           name: w.name,
@@ -895,7 +797,8 @@
           clientLogoUrl: w.client_logo_url || matchedClientLogo?.dataUrl || "",
           clientLogoW: Number(w.client_logo_w) || matchedClientLogo?.w || 0,
           clientLogoH: Number(w.client_logo_h) || matchedClientLogo?.h || 0,
-          allowedCompanies: allowedComp
+          allowedCompanies: allowedComp,
+          allowedRoles: allowedRoles
         };
       });
 
@@ -1551,7 +1454,7 @@
           }
         } catch (e) {}
 
-        if (error && String(error.message).includes("allowed_companies")) {
+        if (error && String(error.message).includes("allowed_companies") || String(error.message).includes("allowed_roles")) {
           console.warn("Colonna allowed_companies non ancora aggiunta a public.workshops: usato fallback automatico su Supabase.");
         }
       }
@@ -1585,6 +1488,197 @@
       }
     }
 
+
+    let currentEditingRolesWsId = null;
+
+    function getAllAvailableRolesFlat() {
+      ensureEditableListsStructure();
+      return [...(editableLists.roles || [])];
+    }
+
+    function normalizeRoleKey(str) {
+      return String(str || "").split("|")[0].trim().toLowerCase();
+    }
+
+    function buildRolesCheckboxesHtml(prefixId, allowedRolesOrNull, onChangeFnName) {
+      ensureEditableListsStructure();
+      const allRoles = getAllAvailableRolesFlat();
+      if (allRoles.length === 0) {
+        return `<div class="col-span-3 text-xs text-slate-400 italic py-3">Nessun ruolo presente in archivio. Aggiungine nella scheda "Gestione Liste".</div>`;
+      }
+      const isAllSelected = !Array.isArray(allowedRolesOrNull);
+      const allowedSet = isAllSelected
+        ? new Set(allRoles.map(normalizeRoleKey))
+        : new Set(allowedRolesOrNull.map(normalizeRoleKey));
+
+      return allRoles.map(rawRole => {
+        const parts = String(rawRole).split("|").map(p => p.trim());
+        const labelIt = parts[0] || "";
+        const labelEn = parts[1] && parts[1] !== parts[0] ? parts[1] : "";
+        const isChecked = allowedSet.has(normalizeRoleKey(rawRole));
+        const safeVal = String(rawRole).replace(/"/g, "&quot;");
+        return `
+          <label class="flex items-center gap-2 py-1.5 px-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer select-none text-xs transition">
+            <input type="checkbox" data-ws-role-group="${prefixId}" value="${safeVal}"
+              ${isChecked ? "checked" : ""} onchange="${onChangeFnName}()"
+              class="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer shrink-0" />
+            <div class="min-w-0 leading-tight">
+              <div class="font-bold text-slate-800 truncate" title="${labelIt}">${labelIt}</div>
+              ${labelEn ? `<div class="text-[10px] text-slate-400 truncate">${labelEn}</div>` : ""}
+            </div>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function getCheckedRolesForGroup(prefixId) {
+      const boxes = Array.from(document.querySelectorAll(`input[data-ws-role-group="${prefixId}"]`));
+      const checked = boxes.filter(b => b.checked).map(b => b.value);
+      return { total: boxes.length, checked };
+    }
+
+    function updateNewWsRolesCounter() {
+      const badge = document.getElementById("newWsRolesCounterBadge");
+      if (!badge) return;
+      const { total, checked } = getCheckedRolesForGroup("newWsRole");
+      if (total === 0) {
+        badge.className = "px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold";
+        badge.textContent = "Nessun ruolo in archivio";
+      } else if (checked.length === total) {
+        badge.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold";
+        badge.textContent = `Tutti abilitati (${total}/${total})`;
+      } else if (checked.length === 0) {
+        badge.className = "px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold";
+        badge.textContent = `0 di ${total} selezionati (selezionane almeno 1)`;
+      } else {
+        badge.className = "px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-extrabold";
+        badge.textContent = `${checked.length} di ${total} ruoli abilitati`;
+      }
+    }
+
+    function setAllNewWsRoles(checkState) {
+      document.querySelectorAll(`input[data-ws-role-group="newWsRole"]`).forEach(chk => {
+        chk.checked = Boolean(checkState);
+      });
+      updateNewWsRolesCounter();
+    }
+
+    function renderNewWsRolesSelector() {
+      const container = document.getElementById("newWsAllowedRolesContainer");
+      if (!container) return;
+      container.innerHTML = buildRolesCheckboxesHtml("newWsRole", null, "updateNewWsRolesCounter");
+      updateNewWsRolesCounter();
+    }
+
+    function updateModalWsRolesCounter() {
+      const badge = document.getElementById("modalWsRolesCounterBadge");
+      if (!badge) return;
+      const { total, checked } = getCheckedRolesForGroup("modalWsRole");
+      if (checked.length === total && total > 0) {
+        badge.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold";
+        badge.textContent = `Tutti abilitati (${total}/${total})`;
+      } else if (checked.length === 0) {
+        badge.className = "px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold";
+        badge.textContent = `0 di ${total} selezionati`;
+      } else {
+        badge.className = "px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-extrabold";
+        badge.textContent = `${checked.length} di ${total} ruoli abilitati`;
+      }
+    }
+
+    function setAllModalWsRoles(checkState) {
+      document.querySelectorAll(`input[data-ws-role-group="modalWsRole"]`).forEach(chk => {
+        chk.checked = Boolean(checkState);
+      });
+      updateModalWsRolesCounter();
+    }
+
+    function openWorkshopRolesModal(wsId) {
+      const ws = workshopsDB.find(w => w.id === wsId);
+      if (!ws) return;
+      currentEditingRolesWsId = wsId;
+      document.getElementById("rolesModalWsTitle").textContent = ws.name;
+      const container = document.getElementById("modalWsAllowedRolesContainer");
+      container.innerHTML = buildRolesCheckboxesHtml("modalWsRole", ws.allowedRoles, "updateModalWsRolesCounter");
+      updateModalWsRolesCounter();
+
+      const modal = document.getElementById("workshopRolesModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeWorkshopRolesModal() {
+      currentEditingRolesWsId = null;
+      const modal = document.getElementById("workshopRolesModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function persistWsAllowedRolesToSupabase(wsId, allowedListOrNull) {
+      if (allowedListOrNull === null) {
+        removeStoredVal(`sl_ws_roles_${wsId}`);
+      } else {
+        setStoredVal(`sl_ws_roles_${wsId}`, JSON.stringify(allowedListOrNull));
+      }
+
+      if (activeConnectionMode === "supabase" && supabaseClient) {
+        const { error } = await supabaseClient
+          .from("workshops")
+          .update({ allowed_roles: allowedListOrNull })
+          .eq("id", wsId);
+
+        // Fallback automatico su assessment_ui_texts così funziona anche prima di eseguire lo script SQL
+        try {
+          if (allowedListOrNull === null) {
+            await supabaseClient.from("assessment_ui_texts").delete().eq("key", `ws_roles_${wsId}`);
+          } else {
+            const jsonStr = JSON.stringify(allowedListOrNull);
+            await supabaseClient.from("assessment_ui_texts").upsert([{
+              key: `ws_roles_${wsId}`,
+              section: "ws_config",
+              sort_order: 998,
+              label_it: `Ruoli abilitati workshop ${wsId}`,
+              text_it: jsonStr,
+              text_en: jsonStr,
+              updated_at: new Date().toISOString()
+            }], { onConflict: "key" });
+          }
+        } catch (e) {}
+
+        if (error && String(error.message).includes("allowed_roles")) {
+          console.warn("Colonna allowed_roles non ancora aggiunta a public.workshops: usato fallback automatico su Supabase.");
+        }
+      }
+    }
+
+    async function saveModalWsAllowedRoles() {
+      if (!currentEditingRolesWsId) return;
+      const ws = workshopsDB.find(w => w.id === currentEditingRolesWsId);
+      if (!ws) return;
+
+      const { total, checked } = getCheckedRolesForGroup("modalWsRole");
+      if (total > 0 && checked.length === 0) {
+        alert("Seleziona almeno un ruolo abilitato per questo Workshop.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSaveModalWsRoles");
+      if (btn) { btn.disabled = true; btn.textContent = "Salvataggio..."; }
+
+      const newAllowed = (total > 0 && checked.length < total) ? checked : null;
+      ws.allowedRoles = newAllowed;
+      saveStateToCache();
+
+      try {
+        await persistWsAllowedRolesToSupabase(ws.id, newAllowed);
+        closeWorkshopRolesModal();
+        renderWorkshopsTable();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "💾 Salva Ruoli Abilitati per il Workshop"; }
+      }
+    }
+
     function populateWorkshopSiteDropdown() {
       const sel = document.getElementById("selectWsSite");
       if (!sel) return;
@@ -1599,11 +1693,12 @@
       }).join("");
       if (prev && editableLists.sites.includes(prev)) sel.value = prev;
       renderNewWsCompaniesSelector();
+      renderNewWsRolesSelector();
     }
 
     function getParticipantTestBaseUrl() {
       const loc = window.location;
-      const basePath = loc.pathname.replace(/(dashboard-admin|admin-risultati|admin-dettaglio|admin-workshop|admin-loghi|admin-liste|admin-contenuti|admin-testi).*$/i, "");
+      const basePath = loc.pathname.replace(/(dashboard-admin|admin-risultati|admin-dettaglio|admin-workshop|admin-crea-workshop|admin-loghi|admin-liste|admin-contenuti|admin-testi).*$/i, "");
       return `${loc.origin}${basePath.endsWith("/") ? basePath : basePath + "/"}index.html`;
     }
 
@@ -1635,6 +1730,17 @@
       }
       const allowedCompaniesVal = (compSelection.total > 0 && compSelection.checked.length < compSelection.total)
         ? compSelection.checked
+        : null;
+
+      const roleSelection = getCheckedRolesForGroup("newWsRole");
+      if (roleSelection.total > 0 && roleSelection.checked.length === 0) {
+        banner.className = "mt-4 rounded-xl p-3.5 text-xs font-bold border bg-red-50 border-red-200 text-red-700";
+        banner.textContent = "Seleziona almeno un ruolo abilitato per questo Workshop.";
+        banner.classList.remove("hidden");
+        return;
+      }
+      const allowedRolesVal = (roleSelection.total > 0 && roleSelection.checked.length < roleSelection.total)
+        ? roleSelection.checked
         : null;
 
       let chosenClientLogo = null;
@@ -1672,7 +1778,8 @@
         clientLogoUrl: chosenClientLogo ? chosenClientLogo.dataUrl : "",
         clientLogoW: chosenClientLogo ? chosenClientLogo.w : 0,
         clientLogoH: chosenClientLogo ? chosenClientLogo.h : 0,
-        allowedCompanies: allowedCompaniesVal
+        allowedCompanies: allowedCompaniesVal,
+        allowedRoles: allowedRolesVal
       };
 
       if (activeConnectionMode === "supabase" && supabaseClient) {
@@ -1691,7 +1798,8 @@
           client_logo_url: newWs.clientLogoUrl || null,
           client_logo_w: newWs.clientLogoW || null,
           client_logo_h: newWs.clientLogoH || null,
-          allowed_companies: newWs.allowedCompanies
+          allowed_companies: newWs.allowedCompanies,
+          allowed_roles: newWs.allowedRoles
         }]);
         // Fallback automatico se le colonne opzionali non sono ancora state aggiunte sul DB
         if (error && (String(error.message).includes("logo") || String(error.message).includes("show_report") || String(error.message).includes("allowed_companies"))) {
@@ -1715,9 +1823,13 @@
       if (newWs.allowedCompanies) {
         await persistWsAllowedCompaniesToSupabase(newWs.id, newWs.allowedCompanies);
       }
+      if (newWs.allowedRoles) {
+        await persistWsAllowedRolesToSupabase(newWs.id, newWs.allowedRoles);
+      }
       workshopsDB.unshift(newWs);
       saveStateToCache();
       renderNewWsCompaniesSelector();
+      renderNewWsRolesSelector();
       document.getElementById("inputWsName").value = "";
       if (document.getElementById("selectWsClientLogo")) {
         document.getElementById("selectWsClientLogo").value = "";
@@ -1727,8 +1839,16 @@
       const typeLabel = targetVal === "office" ? "🏢 Ufficio / Sede (HQ)" : "🏗️ Cantiere / Site";
       const repLabel = showReportVal ? "📊 Mostra Report a fine test" : "🙏 Solo Ringraziamento a fine test";
       const logoLabel = `${showTmLogoVal ? '✓ Logo Tecnimont' : '🚫 No Tecnimont'}${chosenClientLogo ? ' + 🏢 Logo ' + chosenClientLogo.name : ''}`;
-      banner.className = "mt-4 rounded-xl p-3.5 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800";
-      banner.textContent = `✓ Workshop "${newWs.name}" (${typeLabel} • ${repLabel} • Copertina: ${logoLabel}) salvato!`;
+      const createdWsLink = `${getParticipantTestBaseUrl()}?ws=${encodeURIComponent(newWs.id)}`;
+      const rolesSummaryLabel = newWs.allowedRoles ? `${newWs.allowedRoles.length} ruoli abilitati` : "Tutti i ruoli";
+      banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3";
+      banner.innerHTML = `
+        <div>✓ Workshop <strong>"${newWs.name}"</strong> (${typeLabel} • ${repLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}) salvato su Supabase!</div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="copyWorkshopLink('${createdWsLink}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition">📋 Copia Link</button>
+          <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] transition">🎯 Vai a Gestione Workshop →</a>
+        </div>
+      `;
       banner.classList.remove("hidden");
 
       renderWorkshopsTable();
@@ -2080,6 +2200,29 @@
                       }">
                       <span>🏢</span>
                       <span>${hasSubset ? `${countAllowed} di ${totalAvail} aziende` : `Tutte le aziende (${totalAvail})`}</span>
+                      <span class="text-slate-400">✎</span>
+                    </button>
+                  `;
+                })()}
+              </div>
+              <div class="mt-1">
+                ${(() => {
+                  const totalRoles = getAllAvailableRolesFlat().length;
+                  const hasRoleSubset = Array.isArray(ws.allowedRoles);
+                  const countAllowedRoles = hasRoleSubset ? ws.allowedRoles.length : totalRoles;
+                  const tooltipRoleList = hasRoleSubset
+                    ? ws.allowedRoles.map(r => String(r).split("|")[0].trim()).join(", ")
+                    : "Tutti i ruoli abilitati";
+                  return `
+                    <button type="button" onclick="openWorkshopRolesModal('${ws.id}')"
+                      title="Clicca per scegliere quali ruoli abilitare nel test (${tooltipRoleList})"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-extrabold whitespace-nowrap transition ${
+                        hasRoleSubset
+                          ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-indigo-300'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                      }">
+                      <span>👤</span>
+                      <span>${hasRoleSubset ? `${countAllowedRoles} di ${totalRoles} ruoli` : `Tutti i ruoli (${totalRoles})`}</span>
                       <span class="text-slate-400">✎</span>
                     </button>
                   `;

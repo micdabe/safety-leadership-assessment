@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v29 -->
+<!-- Safety Leadership Suite — Versione v30 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -1045,6 +1045,22 @@
           }
         }
 
+        let wsAllowedRoles = Array.isArray(wsRes.data.allowed_roles)
+          ? wsRes.data.allowed_roles
+          : null;
+
+        // Fallback automatico se la colonna allowed_roles non è ancora stata creata su workshops:
+        // controlla se è presente una chiave 'ws_roles_<wsId>' in UI_TEXT o localStorage
+        if (!wsAllowedRoles) {
+          const fallbackRolesRaw = UI_TEXT.it[`ws_roles_${wsRes.data.id}`] || localStorage.getItem(`sl_ws_roles_${wsRes.data.id}`);
+          if (fallbackRolesRaw) {
+            try {
+              const parsedRolesFb = JSON.parse(fallbackRolesRaw);
+              if (Array.isArray(parsedRolesFb)) wsAllowedRoles = parsedRolesFb;
+            } catch (e) {}
+          }
+        }
+
         const foundWs = {
           id: wsRes.data.id,
           name: wsRes.data.name,
@@ -1054,7 +1070,8 @@
           targetType: wsRes.data.target_type || "site",
           active: wsRes.data.active !== false,
           showReport: wsRes.data.show_report !== false,
-          allowedCompanies: wsAllowedCompanies
+          allowedCompanies: wsAllowedCompanies,
+          allowedRoles: wsAllowedRoles
         };
 
         if (!foundWs.active) {
@@ -1102,7 +1119,17 @@
           }
 
           parsedCompaniesList = allSortedCompanies;
-          parsedRolesList = (roleRes.data || []).map(mapTableRowToItem).filter(item => item.it.length > 0);
+          let allRolesList = (roleRes.data || []).map(mapTableRowToItem).filter(item => item.it.length > 0);
+          // Se per questo Workshop è stato configurato un sottoinsieme specifico di ruoli abilitati, filtra solo quelli
+          if (Array.isArray(activeWorkshop.allowedRoles)) {
+            const allowedRolesSet = new Set(
+              activeWorkshop.allowedRoles.map(r => String(r).split("|")[0].trim().toLowerCase())
+            );
+            allRolesList = allRolesList.filter(item =>
+              allowedRolesSet.has(item.it.toLowerCase()) || allowedRolesSet.has(item.raw.toLowerCase())
+            );
+          }
+          parsedRolesList = allRolesList;
           parsedSitesList = (siteRes.data || []).map(mapTableRowToItem).filter(item => item.it.length > 0);
           listsSourceState = "loaded";
         } else {
