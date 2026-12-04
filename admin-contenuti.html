@@ -358,15 +358,15 @@
             </div>
           </div>
 
-          <!-- Le 7 Azioni Risolutive Adattate Specificamente a questo Scenario (scenario_options) -->
+          <!-- SEZIONE UNIFICATA: Abbinamento Primario + 7 Azioni Risolutive Adattate a questo Scenario -->
           <div class="mt-6 pt-5 border-t border-slate-200">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">
-                  🎯 Le 7 Azioni Risolutive Adattate a questo Scenario (1 per Area — Site + Office, IT & EN)
+                  🎯 Le 7 Azioni Risolutive di questo Scenario (Abbinamento Primario + Testo Adattato Site & Office)
                 </h3>
                 <p class="text-[11px] text-slate-500 mt-0.5">
-                  Queste sono le 7 risposte concrete mostrate al partecipante in questo scenario. Ogni azione mantiene il significato della propria area di leadership ma è formulata su misura per il problema descritto. (Se lasciata vuota, il test usa il testo generico del pool comportamenti.)
+                  Per ciascuna delle 7 aree scegli il <strong>Comportamento Primario abbinato</strong>: cambiando la selezione nel menu a tendina, i 4 campi testo (Site IT/EN e Office IT/EN) si aggiornano automaticamente con quel comportamento e puoi poi rifinirli su misura per questo scenario.
                 </p>
               </div>
               <button type="button" onclick="saveCurrentScenarioRound()"
@@ -374,18 +374,7 @@
                 💾 Salva Scenario & 7 Azioni
               </button>
             </div>
-            <div id="scenOptionsEditorContainer" class="space-y-3"></div>
-          </div>
-
-          <!-- Abbinamento Primario delle 7 Azioni Risolutive per questo Scenario (primary_map) -->
-          <div class="mt-6 pt-5 border-t border-slate-200">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
-              🔗 Azioni Risolutive Primarie Abbinate a questo Scenario (1 per ciascuna delle 7 Aree)
-            </h3>
-            <p class="text-[11px] text-slate-500 mb-4">
-              Scegli quale comportamento di ciascuna area viene proposto in prima battuta in questo scenario:
-            </p>
-            <div id="scenPrimaryMapContainer" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <div id="scenOptionsEditorContainer" class="space-y-4"></div>
           </div>
         </div>
       </div>
@@ -947,43 +936,69 @@
       document.getElementById("scenOfficeDescIT").value = offScen.desc_it || "";
       document.getElementById("scenOfficeDescEN").value = offScen.desc_en || "";
 
+      const pMap = siteScen.primary_map || offScen.primary_map || {};
       const siteOpts = (siteScen.scenario_options && typeof siteScen.scenario_options === "object") ? siteScen.scenario_options : {};
       const offOpts = (offScen.scenario_options && typeof offScen.scenario_options === "object") ? offScen.scenario_options : {};
       const optsBox = document.getElementById("scenOptionsEditorContainer");
       if (optsBox) {
         const escTxt = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         optsBox.innerHTML = cmsAreas.map(area => {
-          const sIt = siteOpts[area.id]?.it || "";
-          const sEn = siteOpts[area.id]?.en || "";
-          const oIt = offOpts[area.id]?.it || "";
-          const oEn = offOpts[area.id]?.en || "";
+          const areaBehs = cmsBehaviors
+            .filter(b => b.area_id === area.id)
+            .sort((a, b) => a.behavior_idx - b.behavior_idx);
+          const selIdx = Number(pMap[area.id] ?? 0);
+          const linkedBeh = areaBehs.find(b => Number(b.behavior_idx) === selIdx) || areaBehs[0] || {};
+
+          const pmapOptionsHtml = areaBehs.map(b => {
+            const shortTxt = b.site_it.length > 75 ? b.site_it.slice(0, 75) + "..." : b.site_it;
+            return `<option value="${b.behavior_idx}" ${Number(b.behavior_idx) === selIdx ? 'selected' : ''}>[#${b.behavior_idx}] ${escTxt(shortTxt)}</option>`;
+          }).join("");
+
+          const sIt = siteOpts[area.id]?.it || linkedBeh.site_it || "";
+          const sEn = siteOpts[area.id]?.en || linkedBeh.site_en || "";
+          const oIt = offOpts[area.id]?.it || linkedBeh.office_it || "";
+          const oEn = offOpts[area.id]?.en || linkedBeh.office_en || "";
+
           return `
-            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
-                <span class="text-xs font-extrabold uppercase tracking-wider" style="color:${area.color}">● ${area.name} (${area.id})</span>
-                <span class="text-[10px] text-slate-400 font-medium">Azione adattata allo Scenario #${rNum}</span>
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider" style="color:${area.color}">● ${area.name} (${area.id})</span>
+                  <span class="text-[10px] text-slate-400 font-medium">Scenario #${rNum}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 flex-grow max-w-xl justify-end">
+                  <label for="pmap_${area.id}" class="text-[10px] font-extrabold uppercase text-slate-500 shrink-0">🔗 Comportamento Primario:</label>
+                  <select id="pmap_${area.id}" onchange="onPrimaryBehaviorChange('${area.id}')"
+                    class="flex-grow min-w-[200px] max-w-md px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold bg-white text-slate-800 focus:outline-none focus:border-amber-500">
+                    ${pmapOptionsHtml}
+                  </select>
+                  <button type="button" onclick="onPrimaryBehaviorChange('${area.id}')" title="Ricarica nei 4 box il testo del comportamento primario selezionato"
+                    class="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10px] transition shrink-0">
+                    ↺ Sincronizza
+                  </button>
+                </div>
               </div>
               <div class="grid md:grid-cols-2 gap-3">
                 <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
                   <div class="text-[10px] font-extrabold uppercase text-amber-800">🏗️ Cantiere / Site</div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-500 mb-0.5">🇮🇹 Italiano</label>
-                    <textarea id="scopt_site_it_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${escTxt(sIt)}</textarea>
+                    <textarea id="scopt_site_it_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs transition">${escTxt(sIt)}</textarea>
                   </div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-500 mb-0.5">🇬🇧 English</label>
-                    <textarea id="scopt_site_en_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${escTxt(sEn)}</textarea>
+                    <textarea id="scopt_site_en_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs transition">${escTxt(sEn)}</textarea>
                   </div>
                 </div>
                 <div class="bg-white p-3 rounded-xl border border-indigo-200 space-y-2">
                   <div class="text-[10px] font-extrabold uppercase text-indigo-800">🏢 Home Office / HQ</div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-500 mb-0.5">🇮🇹 Italiano</label>
-                    <textarea id="scopt_office_it_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${escTxt(oIt)}</textarea>
+                    <textarea id="scopt_office_it_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs transition">${escTxt(oIt)}</textarea>
                   </div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-500 mb-0.5">🇬🇧 English</label>
-                    <textarea id="scopt_office_en_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${escTxt(oEn)}</textarea>
+                    <textarea id="scopt_office_en_${area.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs transition">${escTxt(oEn)}</textarea>
                   </div>
                 </div>
               </div>
@@ -991,31 +1006,29 @@
           `;
         }).join("");
       }
+    }
 
-      const pMap = siteScen.primary_map || offScen.primary_map || {};
-      const mapBox = document.getElementById("scenPrimaryMapContainer");
-      mapBox.innerHTML = cmsAreas.map(area => {
-        const areaBehs = cmsBehaviors
-          .filter(b => b.area_id === area.id)
-          .sort((a, b) => a.behavior_idx - b.behavior_idx);
-        const selIdx = Number(pMap[area.id] ?? 0);
+    function onPrimaryBehaviorChange(areaId) {
+      const sel = document.getElementById(`pmap_${areaId}`);
+      if (!sel) return;
+      const chosenIdx = Number(sel.value);
+      const beh = cmsBehaviors.find(b => b.area_id === areaId && Number(b.behavior_idx) === chosenIdx);
+      if (!beh) return;
 
-        const opts = areaBehs.map(b => {
-          const shortTxt = b.site_it.length > 65 ? b.site_it.slice(0, 65) + "..." : b.site_it;
-          return `<option value="${b.behavior_idx}" ${b.behavior_idx === selIdx ? 'selected' : ''}>[#${b.behavior_idx}] ${shortTxt}</option>`;
-        }).join("");
+      const fields = [
+        { id: `scopt_site_it_${areaId}`, val: beh.site_it || "" },
+        { id: `scopt_site_en_${areaId}`, val: beh.site_en || "" },
+        { id: `scopt_office_it_${areaId}`, val: beh.office_it || "" },
+        { id: `scopt_office_en_${areaId}`, val: beh.office_en || "" }
+      ];
 
-        return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="block text-[11px] font-extrabold text-slate-800 mb-1" style="color:${area.color}">
-              ● ${area.name}
-            </label>
-            <select id="pmap_${area.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white">
-              ${opts}
-            </select>
-          </div>
-        `;
-      }).join("");
+      fields.forEach(f => {
+        const el = document.getElementById(f.id);
+        if (!el) return;
+        el.value = f.val;
+        el.classList.add("ring-2", "ring-amber-400", "bg-amber-50/40");
+        setTimeout(() => el.classList.remove("ring-2", "ring-amber-400", "bg-amber-50/40"), 900);
+      });
     }
 
     async function saveCurrentScenarioRound() {
