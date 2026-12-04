@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v30 -->
+<!-- Safety Leadership Suite — Versione v31 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -2005,6 +2005,14 @@
       renderWorkshopsTable();
     }
 
+    function editWorkshopRecord(wsId) {
+      const ws = workshopsDB.find(w => w.id === wsId);
+      if (!ws) return;
+      saveStateToCache();
+      try { sessionStorage.setItem("sl_edit_ws_id", ws.id); } catch (e) {}
+      window.location.href = `admin-crea-workshop.html?edit=${encodeURIComponent(ws.id)}`;
+    }
+
     function viewWorkshopReport(wsId) {
       const ws = workshopsDB.find(w => w.id === wsId);
       if (!ws) return;
@@ -2296,6 +2304,11 @@
                   title="Apri e stampa/scarica il PDF unico con Copertina + Report individuale per tutti i partecipanti di questo Workshop"
                   class="h-8 inline-flex items-center justify-center gap-1 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] whitespace-nowrap shadow-sm transition">
                   <span>🖨️</span><span>Dossier PDF (${linkedCount})</span>
+                </button>
+                <button onclick="editWorkshopRecord('${ws.id}')"
+                  title="Modifica tutti i parametri di questo Workshop (nome, data, sede, livello, profilo, loghi, aziende e ruoli)"
+                  class="h-8 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] whitespace-nowrap shadow-sm transition">
+                  <span>✏️</span><span>Modifica</span>
                 </button>
                 <button onclick="viewWorkshopReport('${ws.id}')"
                   title="Analisi aggregata di questo Workshop"
