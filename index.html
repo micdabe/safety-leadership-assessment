@@ -386,6 +386,15 @@
       return currentLang === "it" ? behObj.it : behObj.en;
     }
 
+    function getScenarioOptionText(roundIdx, areaId, behObj) {
+      const scObj = SCENARIOS[roundIdx];
+      const variant = scObj ? (isOfficeMode() ? scObj.office : scObj.site) : null;
+      const customObj = variant?.scenarioOptions?.[areaId];
+      const customText = customObj ? String(customObj[currentLang] || customObj.it || customObj.en || "").trim() : "";
+      if (customText) return customText;
+      return getBehaviorText(behObj);
+    }
+
     const UI_TEXT = {
       it: {
         pageTitle: "Safety Leadership Situational Assessment",
@@ -852,7 +861,8 @@
         roundsMap[rNum][tType] = {
           context: { it: s.context_it, en: s.context_en },
           title: { it: s.title_it, en: s.title_en },
-          desc: { it: s.desc_it, en: s.desc_en }
+          desc: { it: s.desc_it, en: s.desc_en },
+          scenarioOptions: (s.scenario_options && typeof s.scenario_options === "object") ? s.scenario_options : {}
         };
       });
 
@@ -1532,7 +1542,7 @@
           <div class="flex-grow">
             ${priorityBadgeHTML}
             <p class="text-sm md:text-base text-slate-800 font-medium leading-snug">
-              ${getBehaviorText(behObj)}
+              ${getScenarioOptionText(currentRoundIndex, opt.areaId, behObj)}
             </p>
           </div>
         `;
