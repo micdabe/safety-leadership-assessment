@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+<!-- Safety Leadership Suite — Versione v28 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Safety Leadership — Dettaglio Singoli Test (Supabase)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2214%22%20fill%3D%22%23059669%22/%3E%3Cpath%20d%3D%22M18%2033.5l9.5%209.5L46.5%2022%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%227.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -116,31 +118,38 @@
         </button>
       </div>
     </div>
-
-                <!-- Barra di Navigazione a 7 Pagine Separate -->
+    <!-- Barra di Navigazione Back-Office a 2 Livelli (1° Livello: Operatività • 2° Livello: Configurazione & Contenuti) -->
     <div id="adminNavTabs" class="hidden bg-slate-800 border-t border-slate-700">
-      <div class="max-w-7xl mx-auto px-4 flex flex-wrap gap-1.5 pt-2">
-        <a href="admin-risultati.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>📊</span> <span>Analisi Risultati Globali</span>
-        </a>
-        <a href="admin-dettaglio.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-100 text-slate-900 transition flex items-center gap-2">
-          <span>📋</span> <span>Dettaglio Singoli Test</span>
-        </a>
-        <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>🎯</span> <span>Gestione Workshop (Link & QR)</span>
-        </a>
-        <a href="admin-loghi.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>🖼️</span> <span>Gestione Loghi Copertina</span>
-        </a>
-        <a href="admin-liste.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>🗂️</span> <span>Gestione Liste</span>
-        </a>
-        <a href="admin-contenuti.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>✏️</span> <span>Gestione Contenuti (Scenari & Coaching)</span>
-        </a>
-        <a href="admin-testi.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
-          <span>📝</span> <span>Testi & Istruzioni Pagina Test</span>
-        </a>
+      <!-- 1° Livello: Operatività & Analisi -->
+      <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-end gap-1.5 pt-2.5">
+        <span class="hidden lg:inline-block pb-2.5 pr-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Operatività:</span>
+          <a href="admin-risultati.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
+            <span>📊</span> <span>Analisi Risultati Globali</span>
+          </a>
+          <a href="admin-dettaglio.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-extrabold text-xs md:text-sm bg-slate-100 text-slate-900 shadow-sm transition flex items-center gap-2">
+            <span>📋</span> <span>Dettaglio Singoli Test</span>
+          </a>
+          <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-4 py-2.5 rounded-t-xl font-bold text-xs md:text-sm bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:text-white transition flex items-center gap-2">
+            <span>🎯</span> <span>Gestione Workshop (Link & QR)</span>
+          </a>
+      </div>
+      <!-- 2° Livello: Configurazione & Contenuti -->
+      <div class="bg-slate-900/90 border-t border-slate-700/80">
+        <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mr-1.5">⚙️ Configurazione:</span>
+          <a href="admin-loghi.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg font-semibold text-[11px] md:text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/80 transition flex items-center gap-1.5">
+            <span>🖼️</span> <span>Gestione Loghi Copertina</span>
+          </a>
+          <a href="admin-liste.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg font-semibold text-[11px] md:text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/80 transition flex items-center gap-1.5">
+            <span>🗂️</span> <span>Gestione Liste</span>
+          </a>
+          <a href="admin-contenuti.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg font-semibold text-[11px] md:text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/80 transition flex items-center gap-1.5">
+            <span>✏️</span> <span>Gestione Contenuti (Scenari & Coaching)</span>
+          </a>
+          <a href="admin-testi.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg font-semibold text-[11px] md:text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/80 transition flex items-center gap-1.5">
+            <span>📝</span> <span>Testi & Istruzioni Pagina Test</span>
+          </a>
+        </div>
       </div>
     </div>
   </header>
