@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v32 -->
+<!-- Safety Leadership Suite — Versione v33 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -2121,6 +2121,7 @@
         active: wsPayloadObj.active
       };
 
+      let isRedirecting = false;
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.classList.add("opacity-70", "cursor-wait");
@@ -2154,9 +2155,18 @@
           }
         }
 
-        // Persiste sempre aziende e ruoli abilitati (anche con fallback automatico se le colonne SQL non sono ancora state aggiunte)
-        await persistWsAllowedCompaniesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedCompanies);
-        await persistWsAllowedRolesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedRoles);
+        // Persiste aziende e ruoli abilitati in parallelo senza mai bloccare il reindirizzamento (timeout di sicurezza 3.5s)
+        try {
+          await Promise.race([
+            Promise.allSettled([
+              persistWsAllowedCompaniesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedCompanies),
+              persistWsAllowedRolesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedRoles)
+            ]),
+            new Promise(resolve => setTimeout(resolve, 3500))
+          ]);
+        } catch (e) {
+          console.warn("Warning persistenza filtri:", e);
+        }
 
         const typeLabel = targetVal === "office" ? "🏢 Ufficio / Sede (HQ)" : "🏗️ Cantiere / Site";
         const repLabel = showReportVal ? "📊 Mostra Report a fine test" : "🙏 Solo Ringraziamento a fine test";
@@ -2169,50 +2179,39 @@
           const idx = workshopsDB.findIndex(w => w.id === wsPayloadObj.id);
           if (idx >= 0) workshopsDB[idx] = wsPayloadObj;
           else workshopsDB.unshift(wsPayloadObj);
-          saveStateToCache();
-          try {
-            sessionStorage.setItem("sl_ws_flash_msg", JSON.stringify({
-              type: "updated",
-              wsId: wsPayloadObj.id,
-              wsName: wsPayloadObj.name,
-              summary: `${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}`
-            }));
-          } catch (e) {}
-          if (submitBtn) submitBtn.textContent = "✓ Salvato! Reindirizzamento...";
-          window.location.href = `admin-workshop.html?updated=${encodeURIComponent(wsPayloadObj.id)}`;
-          return;
         } else {
           workshopsDB.unshift(wsPayloadObj);
-          saveStateToCache();
-          renderNewWsCompaniesSelector();
-          renderNewWsRolesSelector();
-          document.getElementById("inputWsName").value = "";
-          if (document.getElementById("selectWsClientLogo")) {
-            document.getElementById("selectWsClientLogo").value = "";
-            onWsClientLogoSelectChange();
-          }
-
-          banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3";
-          banner.innerHTML = `
-            <div>✓ Workshop <strong>"${wsPayloadObj.name}"</strong> (${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}) creato e salvato su Supabase!</div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <a href="admin-crea-workshop.html?edit=${encodeURIComponent(wsPayloadObj.id)}" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold text-[11px] transition">✏️ Modifica</a>
-              <button type="button" onclick="copyWorkshopLink('${wsLink}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition">📋 Copia Link</button>
-              <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] transition">🎯 Vai a Gestione Workshop →</a>
-            </div>
-          `;
-          banner.classList.remove("hidden");
-          banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
+        saveStateToCache();
+
+        const flashType = isEditMode ? "updated" : "created";
+        try {
+          const flashPayload = JSON.stringify({
+            type: flashType,
+            wsId: wsPayloadObj.id,
+            wsName: wsPayloadObj.name,
+            wsLink: wsLink,
+            summary: `${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}`
+          });
+          sessionStorage.setItem("sl_ws_flash_msg", flashPayload);
+          localStorage.setItem("sl_ws_flash_msg", flashPayload);
+        } catch (e) {}
+
+        isRedirecting = true;
+        if (submitBtn) submitBtn.textContent = isEditMode ? "✓ Modifiche salvate! Reindirizzamento..." : "✓ Workshop creato! Reindirizzamento...";
+        window.location.assign(`admin-workshop.html?${flashType}=${encodeURIComponent(wsPayloadObj.id)}`);
+        return;
+      } catch (err) {
+        console.error("Errore salvataggio Workshop:", err);
+        banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-red-50 border-red-200 text-red-700";
+        banner.textContent = "Errore imprevisto durante il salvataggio: " + (err?.message || err);
+        banner.classList.remove("hidden");
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } finally {
-        if (submitBtn && !isEditMode) {
+        if (submitBtn && !isRedirecting) {
           submitBtn.disabled = false;
           submitBtn.classList.remove("opacity-70", "cursor-wait");
-          submitBtn.textContent = origBtnText || "+ Crea Workshop su Supabase";
-        } else if (submitBtn && isEditMode && !window.location.href.includes("admin-workshop.html")) {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove("opacity-70", "cursor-wait");
-          submitBtn.textContent = origBtnText || "💾 Salva Modifiche Workshop su Supabase";
+          submitBtn.textContent = origBtnText || (isEditMode ? "💾 Salva Modifiche Workshop su Supabase" : "+ Crea Workshop su Supabase");
         }
       }
 
