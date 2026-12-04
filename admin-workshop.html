@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v31 -->
+<!-- Safety Leadership Suite — Versione v32 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -2005,6 +2005,67 @@
       renderWorkshopsTable();
     }
 
+    let lastUpdatedWorkshopId = null;
+
+    function checkAndShowWorkshopFlashBanner() {
+      const banner = document.getElementById("wsFeedbackBanner");
+      if (!banner) return;
+
+      let flashData = null;
+      try {
+        const raw = sessionStorage.getItem("sl_ws_flash_msg");
+        if (raw) {
+          flashData = JSON.parse(raw);
+          sessionStorage.removeItem("sl_ws_flash_msg");
+        }
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      const updatedParam = (params.get("updated") || "").trim();
+
+      if (flashData && flashData.wsName) {
+        lastUpdatedWorkshopId = flashData.wsId || updatedParam || null;
+        banner.className = "rounded-2xl p-4 text-xs md:text-sm font-bold border-2 bg-emerald-50 border-emerald-300 text-emerald-950 shadow-sm flex flex-wrap items-center justify-between gap-3";
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black text-sm shrink-0">✓</span>
+            <div>
+              <div>Modifiche salvate con successo per il Workshop <strong>"${flashData.wsName}"</strong>!</div>
+              ${flashData.summary ? `<div class="text-[11px] font-medium text-emerald-800 mt-0.5">${flashData.summary}</div>` : ""}
+            </div>
+          </div>
+          <button type="button" onclick="document.getElementById('wsFeedbackBanner').classList.add('hidden')"
+            class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-xs transition shrink-0">
+            ✕ Chiudi
+          </button>
+        `;
+        banner.classList.remove("hidden");
+      } else if (updatedParam) {
+        lastUpdatedWorkshopId = updatedParam;
+        const ws = workshopsDB.find(w => w.id === updatedParam);
+        const wsLabel = ws ? `"${ws.name}"` : `(ID: ${updatedParam})`;
+        banner.className = "rounded-2xl p-4 text-xs md:text-sm font-bold border-2 bg-emerald-50 border-emerald-300 text-emerald-950 shadow-sm flex flex-wrap items-center justify-between gap-3";
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black text-sm shrink-0">✓</span>
+            <div>Modifiche salvate con successo per il Workshop <strong>${wsLabel}</strong>!</div>
+          </div>
+          <button type="button" onclick="document.getElementById('wsFeedbackBanner').classList.add('hidden')"
+            class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-xs transition shrink-0">
+            ✕ Chiudi
+          </button>
+        `;
+        banner.classList.remove("hidden");
+      }
+
+      if (updatedParam && window.history && window.history.replaceState) {
+        try {
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        } catch (e) {}
+      }
+    }
+
     function editWorkshopRecord(wsId) {
       const ws = workshopsDB.find(w => w.id === wsId);
       if (!ws) return;
@@ -2174,7 +2235,7 @@
         `;
 
         return `
-          <tr class="hover:bg-slate-50/90 transition align-middle ${!isOpen ? 'opacity-65 bg-slate-50/60' : ''}">
+          <tr class="hover:bg-slate-50/90 transition align-middle ${!isOpen ? 'opacity-65 bg-slate-50/60' : ''} ${(lastUpdatedWorkshopId && ws.id === lastUpdatedWorkshopId) ? 'bg-emerald-50/70 ring-1 ring-inset ring-emerald-300' : ''}">
             <td class="py-3.5 px-3.5 min-w-[180px]">
               <div class="font-extrabold text-slate-900 text-xs md:text-sm leading-snug">${ws.name}</div>
               <div class="font-mono text-[10px] font-semibold text-slate-400 mt-0.5">ID: ${ws.id}</div>
@@ -2866,6 +2927,7 @@
       } else if (PAGE_MODE === "workshops") {
         const sec = document.getElementById("screen-workshops");
         if (sec) sec.classList.remove("hidden");
+        checkAndShowWorkshopFlashBanner();
         populateWorkshopSiteDropdown();
         renderLogosManagementUI();
         renderWorkshopsTable();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v31 -->
+<!-- Safety Leadership Suite — Versione v32 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -2010,6 +2010,8 @@
     }
 
     async function createNewWorkshop() {
+      const submitBtn = document.getElementById("btnSubmitWorkshop");
+      const origBtnText = submitBtn ? submitBtn.textContent : "";
       const nameVal = document.getElementById("inputWsName").value.trim();
       const dateVal = document.getElementById("inputWsDate").value;
       const siteVal = document.getElementById("selectWsSite").value;
@@ -2119,69 +2121,100 @@
         active: wsPayloadObj.active
       };
 
-      if (activeConnectionMode === "supabase" && supabaseClient) {
-        let error = null;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add("opacity-70", "cursor-wait");
+        submitBtn.textContent = isEditMode ? "⏳ Salvataggio modifiche in corso..." : "⏳ Creazione Workshop in corso...";
+      }
+
+      try {
+        if (activeConnectionMode === "supabase" && supabaseClient) {
+          let error = null;
+          if (isEditMode) {
+            let res = await supabaseClient.from("workshops").update(dbFields).eq("id", wsPayloadObj.id);
+            error = res.error;
+            if (error && (String(error.message).includes("logo") || String(error.message).includes("show_report") || String(error.message).includes("allowed_"))) {
+              const retry = await supabaseClient.from("workshops").update(dbBaseFields).eq("id", wsPayloadObj.id);
+              error = retry.error;
+            }
+          } else {
+            let res = await supabaseClient.from("workshops").insert([{ id: wsPayloadObj.id, ...dbFields }]);
+            error = res.error;
+            if (error && (String(error.message).includes("logo") || String(error.message).includes("show_report") || String(error.message).includes("allowed_"))) {
+              const retry = await supabaseClient.from("workshops").insert([{ id: wsPayloadObj.id, ...dbBaseFields }]);
+              error = retry.error;
+            }
+          }
+          if (error) {
+            banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-red-50 border-red-200 text-red-700";
+            banner.textContent = "Errore salvataggio Workshop su Supabase: " + error.message;
+            banner.classList.remove("hidden");
+            banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return;
+          }
+        }
+
+        // Persiste sempre aziende e ruoli abilitati (anche con fallback automatico se le colonne SQL non sono ancora state aggiunte)
+        await persistWsAllowedCompaniesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedCompanies);
+        await persistWsAllowedRolesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedRoles);
+
+        const typeLabel = targetVal === "office" ? "🏢 Ufficio / Sede (HQ)" : "🏗️ Cantiere / Site";
+        const repLabel = showReportVal ? "📊 Mostra Report a fine test" : "🙏 Solo Ringraziamento a fine test";
+        const logoLabel = `${showTmLogoVal ? '✓ Logo Tecnimont' : '🚫 No Tecnimont'}${chosenClientLogo ? ' + 🏢 Logo ' + chosenClientLogo.name : ''}`;
+        const wsLink = `${getParticipantTestBaseUrl()}?ws=${encodeURIComponent(wsPayloadObj.id)}`;
+        const compSummaryLabel = wsPayloadObj.allowedCompanies ? `${wsPayloadObj.allowedCompanies.length} aziende` : "Tutte le aziende";
+        const rolesSummaryLabel = wsPayloadObj.allowedRoles ? `${wsPayloadObj.allowedRoles.length} ruoli` : "Tutti i ruoli";
+
         if (isEditMode) {
-          let res = await supabaseClient.from("workshops").update(dbFields).eq("id", wsPayloadObj.id);
-          error = res.error;
-          if (error && (String(error.message).includes("logo") || String(error.message).includes("show_report") || String(error.message).includes("allowed_"))) {
-            const retry = await supabaseClient.from("workshops").update(dbBaseFields).eq("id", wsPayloadObj.id);
-            error = retry.error;
-          }
-        } else {
-          let res = await supabaseClient.from("workshops").insert([{ id: wsPayloadObj.id, ...dbFields }]);
-          error = res.error;
-          if (error && (String(error.message).includes("logo") || String(error.message).includes("show_report") || String(error.message).includes("allowed_"))) {
-            const retry = await supabaseClient.from("workshops").insert([{ id: wsPayloadObj.id, ...dbBaseFields }]);
-            error = retry.error;
-          }
-        }
-        if (error) {
-          alert("Errore salvataggio Workshop su Supabase: " + error.message);
+          const idx = workshopsDB.findIndex(w => w.id === wsPayloadObj.id);
+          if (idx >= 0) workshopsDB[idx] = wsPayloadObj;
+          else workshopsDB.unshift(wsPayloadObj);
+          saveStateToCache();
+          try {
+            sessionStorage.setItem("sl_ws_flash_msg", JSON.stringify({
+              type: "updated",
+              wsId: wsPayloadObj.id,
+              wsName: wsPayloadObj.name,
+              summary: `${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}`
+            }));
+          } catch (e) {}
+          if (submitBtn) submitBtn.textContent = "✓ Salvato! Reindirizzamento...";
+          window.location.href = `admin-workshop.html?updated=${encodeURIComponent(wsPayloadObj.id)}`;
           return;
+        } else {
+          workshopsDB.unshift(wsPayloadObj);
+          saveStateToCache();
+          renderNewWsCompaniesSelector();
+          renderNewWsRolesSelector();
+          document.getElementById("inputWsName").value = "";
+          if (document.getElementById("selectWsClientLogo")) {
+            document.getElementById("selectWsClientLogo").value = "";
+            onWsClientLogoSelectChange();
+          }
+
+          banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3";
+          banner.innerHTML = `
+            <div>✓ Workshop <strong>"${wsPayloadObj.name}"</strong> (${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}) creato e salvato su Supabase!</div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a href="admin-crea-workshop.html?edit=${encodeURIComponent(wsPayloadObj.id)}" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold text-[11px] transition">✏️ Modifica</a>
+              <button type="button" onclick="copyWorkshopLink('${wsLink}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition">📋 Copia Link</button>
+              <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] transition">🎯 Vai a Gestione Workshop →</a>
+            </div>
+          `;
+          banner.classList.remove("hidden");
+          banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      } finally {
+        if (submitBtn && !isEditMode) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-70", "cursor-wait");
+          submitBtn.textContent = origBtnText || "+ Crea Workshop su Supabase";
+        } else if (submitBtn && isEditMode && !window.location.href.includes("admin-workshop.html")) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-70", "cursor-wait");
+          submitBtn.textContent = origBtnText || "💾 Salva Modifiche Workshop su Supabase";
         }
       }
-
-      // Persiste sempre aziende e ruoli abilitati (anche con fallback automatico se le colonne SQL non sono ancora state aggiunte)
-      await persistWsAllowedCompaniesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedCompanies);
-      await persistWsAllowedRolesToSupabase(wsPayloadObj.id, wsPayloadObj.allowedRoles);
-
-      if (isEditMode) {
-        const idx = workshopsDB.findIndex(w => w.id === wsPayloadObj.id);
-        if (idx >= 0) workshopsDB[idx] = wsPayloadObj;
-        else workshopsDB.unshift(wsPayloadObj);
-        saveStateToCache();
-        applyWorkshopToEditForm(wsPayloadObj.id, true);
-      } else {
-        workshopsDB.unshift(wsPayloadObj);
-        saveStateToCache();
-        renderNewWsCompaniesSelector();
-        renderNewWsRolesSelector();
-        document.getElementById("inputWsName").value = "";
-        if (document.getElementById("selectWsClientLogo")) {
-          document.getElementById("selectWsClientLogo").value = "";
-          onWsClientLogoSelectChange();
-        }
-      }
-
-      const typeLabel = targetVal === "office" ? "🏢 Ufficio / Sede (HQ)" : "🏗️ Cantiere / Site";
-      const repLabel = showReportVal ? "📊 Mostra Report a fine test" : "🙏 Solo Ringraziamento a fine test";
-      const logoLabel = `${showTmLogoVal ? '✓ Logo Tecnimont' : '🚫 No Tecnimont'}${chosenClientLogo ? ' + 🏢 Logo ' + chosenClientLogo.name : ''}`;
-      const wsLink = `${getParticipantTestBaseUrl()}?ws=${encodeURIComponent(wsPayloadObj.id)}`;
-      const compSummaryLabel = wsPayloadObj.allowedCompanies ? `${wsPayloadObj.allowedCompanies.length} aziende` : "Tutte le aziende";
-      const rolesSummaryLabel = wsPayloadObj.allowedRoles ? `${wsPayloadObj.allowedRoles.length} ruoli` : "Tutti i ruoli";
-      const actionVerb = isEditMode ? "aggiornato" : "creato e salvato";
-
-      banner.className = "mt-4 rounded-xl p-4 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3";
-      banner.innerHTML = `
-        <div>✓ Workshop <strong>"${wsPayloadObj.name}"</strong> (${typeLabel} • ${repLabel} • ${compSummaryLabel} • ${rolesSummaryLabel} • Copertina: ${logoLabel}) ${actionVerb} su Supabase!</div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          ${!isEditMode ? `<a href="admin-crea-workshop.html?edit=${encodeURIComponent(wsPayloadObj.id)}" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold text-[11px] transition">✏️ Modifica</a>` : ""}
-          <button type="button" onclick="copyWorkshopLink('${wsLink}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition">📋 Copia Link</button>
-          <a href="admin-workshop.html" onclick="saveStateToCache()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] transition">🎯 Vai a Gestione Workshop →</a>
-        </div>
-      `;
-      banner.classList.remove("hidden");
 
       renderWorkshopsTable();
     }
