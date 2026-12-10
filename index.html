@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v30 -->
+<!-- Safety Leadership Suite — Versione v36 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -252,7 +252,7 @@
               <div class="w-7 h-7 rounded-lg bg-amber-500 text-white font-extrabold flex items-center justify-center mb-2.5">2</div>
               <div id="wStep2Title" class="font-bold text-slate-900 mb-1">Scegli da 1 a 3 Azioni</div>
               <p id="wStep2Desc" class="text-xs text-slate-600 leading-relaxed">
-                Seleziona fino a 3 comportamenti in ordine di importanza: 1ª scelta (azione prioritaria), 2ª scelta e 3ª scelta.
+                Seleziona fino a 3 comportamenti che metteresti in campo in prima persona — o che proporresti e sosterresti attivamente dal tuo ruolo — in ordine di priorità (1ª, 2ª e 3ª scelta).
               </p>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -306,10 +306,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
           <div>
             <h4 class="font-bold text-slate-900 text-base md:text-lg" id="selectionPromptTitle">
-              Quali comportamenti metti in campo per gestire questa situazione?
+              Quali comportamenti metti in campo — o promuovi dal tuo ruolo — in questa situazione?
             </h4>
             <p class="text-xs text-slate-500 mt-0.5" id="selectionPromptSub">
-              Seleziona da 1 a 3 comportamenti in ordine di priorità (clicca per selezionare o deselezionare).
+              Scegli da 1 a 3 azioni in ordine di priorità pensando a ciò che faresti o proporresti attivamente dal tuo ruolo, a prescindere dal livello gerarchico (clicca per selezionare o deselezionare).
             </p>
           </div>
           <div id="selectionCounterBadge" class="px-3.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold shrink-0">
@@ -452,7 +452,7 @@
         wStep1Title: "Analizza lo Scenario",
         wStep1Desc: "Leggi il contesto decisionale e la criticità di sicurezza descritta in ciascuno dei 12 round.",
         wStep2Title: "Scegli da 1 a 3 Azioni",
-        wStep2Desc: "Seleziona fino a 3 comportamenti in ordine di importanza: 1ª scelta (azione prioritaria), 2ª scelta e 3ª scelta.",
+        wStep2Desc: "Seleziona fino a 3 comportamenti che metteresti in campo in prima persona — o che proporresti e sosterresti attivamente dal tuo ruolo — in ordine di priorità (1ª, 2ª e 3ª scelta).",
         wStep3Title: "Ottieni il tuo Report",
         wStep3Desc: "Al termine visualizzerai la distribuzione delle tue abilità nelle 7 aree e i consigli di coaching personalizzati.",
         wStep3TitleNoReport: "Risultato Personale al Workshop",
@@ -461,8 +461,8 @@
         scenarioWord: "Scenario",
         ofWord: "di",
         contextPrefix: "Contesto:",
-        selectionPromptTitle: "Quali comportamenti metti in campo per gestire questa situazione?",
-        selectionPromptSub: "Seleziona da 1 a 3 comportamenti in ordine di priorità (clicca per selezionare o deselezionare).",
+        selectionPromptTitle: "Quali comportamenti metti in campo — o promuovi dal tuo ruolo — in questa situazione?",
+        selectionPromptSub: "Scegli da 1 a 3 azioni in ordine di priorità pensando a ciò che faresti o proporresti attivamente dal tuo ruolo, a prescindere dal livello gerarchico (clicca per selezionare o deselezionare).",
         chosenCounter: (n) => `Scelti: ${n} / 3`,
         choiceBadge1: "1ª Scelta",
         choiceBadge2: "2ª Scelta",
@@ -605,7 +605,7 @@
         wStep1Title: "Analyze the Scenario",
         wStep1Desc: "Read the decision context and the safety challenge described in each of the 12 rounds.",
         wStep2Title: "Select 1 to 3 Actions",
-        wStep2Desc: "Choose up to 3 behaviors in order of importance: 1st choice (primary action), 2nd choice, and 3rd choice.",
+        wStep2Desc: "Select up to 3 behaviors you would apply directly—or actively propose and champion from your role—ranked in order of priority (1st, 2nd, and 3rd choice).",
         wStep3Title: "Get Your Report",
         wStep3Desc: "At the end, you will see your skill distribution across the 7 areas and tailored executive coaching advice.",
         wStep3TitleNoReport: "Personal Result at the Workshop",
@@ -614,8 +614,8 @@
         scenarioWord: "Scenario",
         ofWord: "of",
         contextPrefix: "Context:",
-        selectionPromptTitle: "Which behaviors do you deploy to handle this situation?",
-        selectionPromptSub: "Select from 1 to 3 behaviors in order of priority (click to select or deselect).",
+        selectionPromptTitle: "Which behaviors do you apply—or actively champion from your role—in this situation?",
+        selectionPromptSub: "Choose 1 to 3 actions in order of priority based on what you would directly do or actively advocate from your role, regardless of formal hierarchy (click to select or deselect).",
         chosenCounter: (n) => `Selected: ${n} / 3`,
         choiceBadge1: "1st Choice",
         choiceBadge2: "2nd Choice",
