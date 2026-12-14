@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v30 -->
+<!-- Safety Leadership Suite — Versione v37 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -305,7 +305,7 @@
           <div>
             <h3 class="font-bold text-slate-900 text-lg">Dettaglio Singoli Test Completati</h3>
             <p class="text-xs text-slate-500">
-              Usa il menu a discesa nella colonna "Workshop" per associare o spostare qualsiasi test in tempo reale su Supabase.
+              Usa il menu a discesa nella colonna "Workshop" per spostare un test, oppure clicca su <strong>✏️ Modifica</strong> per aggiornare <strong>Partecipante</strong>, <strong>Azienda</strong> e <strong>Ruolo</strong> in tempo reale su Supabase.
             </p>
           </div>
 
@@ -320,6 +320,8 @@
             </button>
           </div>
         </div>
+
+        <div id="detailsFeedbackBanner" class="hidden mb-4 rounded-xl p-3.5 text-xs font-bold border"></div>
 
         <div class="overflow-x-auto max-h-[65vh] overflow-y-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -350,6 +352,79 @@
 
     </section>
   </main>
+
+  <!-- MODALE MODIFICA DATI TEST (PARTECIPANTE, AZIENDA, RUOLO) -->
+  <div id="editSubmissionModal" onclick="if(event.target===this) closeEditSubmissionModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200">
+      <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-200 mb-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold uppercase">
+              ✏️ Modifica Dati Test
+            </span>
+            <span id="editSubMetaBadge" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">
+              ID: -
+            </span>
+          </div>
+          <h3 id="editSubTitle" class="text-lg font-extrabold text-slate-900 mt-1.5">Modifica Partecipante, Azienda e Ruolo</h3>
+          <p id="editSubWorkshopInfo" class="text-xs text-slate-500 mt-0.5">Workshop • Data</p>
+        </div>
+        <button type="button" onclick="closeEditSubmissionModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm shrink-0">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Nome Partecipante -->
+        <div>
+          <label for="editSubName" class="block text-xs font-bold text-slate-700 mb-1">
+            Nome e Cognome Partecipante
+          </label>
+          <input id="editSubName" type="text" placeholder="Lascia vuoto per salvare come Anonimo"
+            onkeydown="if(event.key==='Enter') saveEditSubmissionModal()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Se lasciato vuoto verrà salvato come <strong>Anonimo</strong> (o <strong>Anonymous</strong> se test in inglese).</p>
+        </div>
+
+        <!-- Azienda -->
+        <div>
+          <label for="editSubCompanySelect" class="block text-xs font-bold text-slate-700 mb-1">
+            Azienda *
+          </label>
+          <select id="editSubCompanySelect" onchange="onEditSubCompanyChange()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:border-amber-500">
+          </select>
+          <input id="editSubCompanyCustom" type="text" placeholder="Scrivi il nome dell'azienda..."
+            onkeydown="if(event.key==='Enter') saveEditSubmissionModal()"
+            class="hidden mt-2 w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-300 text-xs font-semibold bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <!-- Ruolo -->
+        <div>
+          <label for="editSubRoleSelect" class="block text-xs font-bold text-slate-700 mb-1">
+            Ruolo / Funzione *
+          </label>
+          <select id="editSubRoleSelect" onchange="onEditSubRoleChange()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:border-amber-500">
+          </select>
+          <input id="editSubRoleCustom" type="text" placeholder="Scrivi il ruolo / funzione..."
+            onkeydown="if(event.key==='Enter') saveEditSubmissionModal()"
+            class="hidden mt-2 w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-300 text-xs font-semibold bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <p id="editSubError" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 mt-5 border-t border-slate-100">
+        <button type="button" onclick="closeEditSubmissionModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition">
+          Annulla
+        </button>
+        <button type="button" id="btnSaveEditSubmission" onclick="saveEditSubmissionModal()"
+          class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition">
+          💾 Salva Modifiche su Supabase
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODALE REPORT FINALE SINGOLO PARTECIPANTE (VISUALIZZAZIONE E STAMPA DIRETTA) -->
   <div id="participantModal" onclick="if(event.target===this) closeParticipantModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
@@ -1942,31 +2017,271 @@
       }
     }
 
+    let editingSubmissionRecordId = null;
+    let lastEditedSubmissionId = null;
+
+    function escapeHtmlSafe(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function parseListEntryForLang(rawEntry, langCode) {
+      const cleaned = cleanCompanyTypePrefix(rawEntry);
+      const parts = cleaned.split("|").map(p => p.trim()).filter(Boolean);
+      const itVal = parts[0] || "";
+      const enVal = parts[1] || itVal;
+      const value = (String(langCode || "IT").toUpperCase() === "EN") ? enVal : itVal;
+      const label = (enVal && enVal !== itVal) ? `${itVal} / ${enVal}` : itVal;
+      return { itVal, enVal, value, label };
+    }
+
+    function showDetailsFeedbackBanner(msg, isError = false) {
+      const banner = document.getElementById("detailsFeedbackBanner");
+      if (!banner) return;
+      banner.className = isError
+        ? "mb-4 rounded-xl p-3.5 text-xs font-bold border bg-red-50 border-red-200 text-red-700 flex items-center justify-between gap-2"
+        : "mb-4 rounded-xl p-3.5 text-xs font-bold border bg-emerald-50 border-emerald-300 text-emerald-900 flex items-center justify-between gap-2";
+      banner.innerHTML = `
+        <span>${msg}</span>
+        <button type="button" onclick="document.getElementById('detailsFeedbackBanner').classList.add('hidden')"
+          class="px-2 py-0.5 rounded bg-white/70 hover:bg-white text-[11px] font-extrabold shrink-0">✕</button>
+      `;
+      banner.classList.remove("hidden");
+    }
+
+    function openEditSubmissionModal(recordId, event = null) {
+      if (event) event.stopPropagation();
+      const rec = allRecords.find(r => r.id === recordId);
+      if (!rec) return;
+
+      ensureEditableListsStructure();
+      editingSubmissionRecordId = rec.id;
+
+      document.getElementById("editSubMetaBadge").textContent = `ID: ${rec.id} • ${rec.lang || "IT"}`;
+      document.getElementById("editSubWorkshopInfo").textContent = `${rec.workshopName} • ${rec.date} • ${rec.site}`;
+      document.getElementById("editSubName").value = (rec.name === "Anonimo" || rec.name === "Anonymous") ? "" : (rec.name || "");
+      document.getElementById("editSubError").classList.add("hidden");
+
+      const langCode = rec.lang || "IT";
+
+      // Popola select Azienda con i 3 gruppi da Supabase + eventuale valore attuale
+      const compSel = document.getElementById("editSubCompanySelect");
+      const compCustom = document.getElementById("editSubCompanyCustom");
+      compCustom.value = "";
+      compCustom.classList.add("hidden");
+
+      const compGroups = [
+        { label: "Aziende", items: editableLists.companies || [] },
+        { label: "Clienti", items: editableLists.clients || [] },
+        { label: "Contrattisti", items: editableLists.contractors || [] }
+      ];
+
+      let matchedCompanyValue = null;
+      const recCompNorm = cleanCompanyTypePrefix(rec.company || "").toLowerCase();
+      let compHtml = "";
+
+      compGroups.forEach(g => {
+        if (g.items.length === 0) return;
+        const opts = g.items.map(raw => {
+          const parsed = parseListEntryForLang(raw, langCode);
+          if (!parsed.value) return "";
+          const isMatch = !matchedCompanyValue && (
+            parsed.value.toLowerCase() === recCompNorm ||
+            parsed.itVal.toLowerCase() === recCompNorm ||
+            parsed.enVal.toLowerCase() === recCompNorm
+          );
+          if (isMatch) matchedCompanyValue = parsed.value;
+          return `<option value="${escapeHtmlSafe(parsed.value)}" ${isMatch ? "selected" : ""}>${escapeHtmlSafe(parsed.label)}</option>`;
+        }).filter(Boolean).join("");
+        if (opts) compHtml += `<optgroup label="${escapeHtmlSafe(g.label)}">${opts}</optgroup>`;
+      });
+
+      if (!matchedCompanyValue && rec.company && rec.company !== "-" && rec.company !== "Non specificata") {
+        compHtml = `<option value="${escapeHtmlSafe(rec.company)}" selected>📌 Valore attuale: ${escapeHtmlSafe(rec.company)}</option>` + compHtml;
+      } else if (!matchedCompanyValue) {
+        compHtml = `<option value="" selected>-- Seleziona un'azienda --</option>` + compHtml;
+      }
+      compHtml += `<option value="__CUSTOM__">✏️ Inserisci altra azienda manualmente...</option>`;
+      compSel.innerHTML = compHtml;
+
+      // Popola select Ruolo da Supabase + eventuale valore attuale
+      const roleSel = document.getElementById("editSubRoleSelect");
+      const roleCustom = document.getElementById("editSubRoleCustom");
+      roleCustom.value = "";
+      roleCustom.classList.add("hidden");
+
+      let matchedRoleValue = null;
+      const recRoleNorm = String(rec.role || "").trim().toLowerCase();
+      let roleHtml = (editableLists.roles || []).map(raw => {
+        const parsed = parseListEntryForLang(raw, langCode);
+        if (!parsed.value) return "";
+        const isMatch = !matchedRoleValue && (
+          parsed.value.toLowerCase() === recRoleNorm ||
+          parsed.itVal.toLowerCase() === recRoleNorm ||
+          parsed.enVal.toLowerCase() === recRoleNorm
+        );
+        if (isMatch) matchedRoleValue = parsed.value;
+        return `<option value="${escapeHtmlSafe(parsed.value)}" ${isMatch ? "selected" : ""}>${escapeHtmlSafe(parsed.label)}</option>`;
+      }).filter(Boolean).join("");
+
+      if (!matchedRoleValue && rec.role && rec.role !== "-" && rec.role !== "Non specificato") {
+        roleHtml = `<option value="${escapeHtmlSafe(rec.role)}" selected>📌 Valore attuale: ${escapeHtmlSafe(rec.role)}</option>` + roleHtml;
+      } else if (!matchedRoleValue) {
+        roleHtml = `<option value="" selected>-- Seleziona un ruolo --</option>` + roleHtml;
+      }
+      roleHtml += `<option value="__CUSTOM__">✏️ Inserisci altro ruolo manualmente...</option>`;
+      roleSel.innerHTML = roleHtml;
+
+      const modal = document.getElementById("editSubmissionModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("editSubName")?.focus(), 40);
+    }
+
+    function onEditSubCompanyChange() {
+      const sel = document.getElementById("editSubCompanySelect");
+      const inp = document.getElementById("editSubCompanyCustom");
+      if (!sel || !inp) return;
+      if (sel.value === "__CUSTOM__") {
+        inp.classList.remove("hidden");
+        inp.focus();
+      } else {
+        inp.classList.add("hidden");
+      }
+    }
+
+    function onEditSubRoleChange() {
+      const sel = document.getElementById("editSubRoleSelect");
+      const inp = document.getElementById("editSubRoleCustom");
+      if (!sel || !inp) return;
+      if (sel.value === "__CUSTOM__") {
+        inp.classList.remove("hidden");
+        inp.focus();
+      } else {
+        inp.classList.add("hidden");
+      }
+    }
+
+    function closeEditSubmissionModal() {
+      editingSubmissionRecordId = null;
+      const modal = document.getElementById("editSubmissionModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function saveEditSubmissionModal() {
+      if (!editingSubmissionRecordId) return;
+      const rec = allRecords.find(r => r.id === editingSubmissionRecordId);
+      if (!rec) return;
+
+      const errEl = document.getElementById("editSubError");
+      const btn = document.getElementById("btnSaveEditSubmission");
+      errEl.classList.add("hidden");
+
+      const rawName = (document.getElementById("editSubName").value || "").trim();
+      const newName = rawName || (String(rec.lang || "IT").toUpperCase() === "EN" ? "Anonymous" : "Anonimo");
+
+      const compSelVal = document.getElementById("editSubCompanySelect").value;
+      const newCompany = (compSelVal === "__CUSTOM__")
+        ? (document.getElementById("editSubCompanyCustom").value || "").trim()
+        : compSelVal.trim();
+
+      const roleSelVal = document.getElementById("editSubRoleSelect").value;
+      const newRole = (roleSelVal === "__CUSTOM__")
+        ? (document.getElementById("editSubRoleCustom").value || "").trim()
+        : roleSelVal.trim();
+
+      if (!newCompany) {
+        errEl.textContent = "Seleziona o inserisci un'Azienda valida prima di salvare.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (!newRole) {
+        errEl.textContent = "Seleziona o inserisci un Ruolo valido prima di salvare.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Salvataggio in corso...";
+      }
+
+      try {
+        if (activeConnectionMode === "supabase" && supabaseClient) {
+          const { error } = await supabaseClient
+            .from("submissions")
+            .update({
+              partecipante: newName,
+              azienda: newCompany,
+              ruolo: newRole
+            })
+            .eq("id", rec.id);
+          if (error) {
+            errEl.textContent = "Errore salvataggio su Supabase: " + error.message;
+            errEl.classList.remove("hidden");
+            return;
+          }
+        }
+
+        rec.name = newName;
+        rec.company = newCompany;
+        rec.role = newRole;
+        lastEditedSubmissionId = rec.id;
+
+        saveStateToCache();
+        closeEditSubmissionModal();
+        populateFilterDropdowns(true);
+        applyFilters();
+        showDetailsFeedbackBanner(`✓ Dati aggiornati su Supabase per <strong>${escapeHtmlSafe(newName)}</strong> (${escapeHtmlSafe(newCompany)} • ${escapeHtmlSafe(newRole)})!`);
+      } catch (err) {
+        errEl.textContent = "Errore imprevisto: " + (err?.message || err);
+        errEl.classList.remove("hidden");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "💾 Salva Modifiche su Supabase";
+        }
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && editingSubmissionRecordId) {
+        closeEditSubmissionModal();
+      }
+    });
+
     function renderParticipantsTable() {
       const tbody = document.getElementById("participantsTableBody");
       if (!tbody) return;
       tbody.innerHTML = filteredRecords.map((r, idx) => {
         const isChecked = selectedRecordIds.has(r.id);
+        const isRecentlyEdited = Boolean(lastEditedSubmissionId && r.id === lastEditedSubmissionId);
         const isOff = r.workshopTarget === "Office / HQ";
 
         const wsOptionsHTML = `<option value="">-- Non assegnato --</option>` +
           workshopsDB.map(w => {
             const selected = (r.workshopId === w.id || r.workshopName === w.name) ? "selected" : "";
-            return `<option value="${w.id}" ${selected}>${w.name}</option>`;
+            return `<option value="${escapeHtmlSafe(w.id)}" ${selected}>${escapeHtmlSafe(w.name)}</option>`;
           }).join("");
 
         return `
           <tr onclick="openReportPageForRecord(${idx}, false, event)"
-            class="cursor-pointer transition ${isChecked ? 'bg-amber-50/80' : 'hover:bg-amber-50/40'}">
+            class="cursor-pointer transition ${isChecked ? 'bg-amber-50/80' : (isRecentlyEdited ? 'bg-emerald-50/70 ring-1 ring-inset ring-emerald-300' : 'hover:bg-amber-50/40')}">
             <td class="py-2.5 px-3 text-center no-print" onclick="event.stopPropagation()">
               <input type="checkbox" ${isChecked ? "checked" : ""}
                 onchange="toggleRowSelection('${r.id}', this.checked)"
                 class="w-4 h-4 accent-amber-600 rounded cursor-pointer" />
             </td>
-            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${r.date}</td>
+            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${escapeHtmlSafe(r.date)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold text-[11px]" title="${r.durationSec ? r.durationSec + ' secondi' : 'Tempo di compilazione'}">
-                ⏱️ ${r.durationText || "-"}
+                ⏱️ ${escapeHtmlSafe(r.durationText || "-")}
               </span>
             </td>
             <td class="py-2.5 px-3" onclick="event.stopPropagation()">
@@ -1981,20 +2296,25 @@
               </span>
             </td>
             <td class="py-2.5 px-3">
-              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">${r.workshopLevel}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtmlSafe(r.workshopLevel)}</span>
             </td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${r.name}</td>
-            <td class="py-2.5 px-3 text-slate-700">${r.company}</td>
-            <td class="py-2.5 px-3 text-slate-700">${r.role}</td>
-            <td class="py-2.5 px-3 text-slate-700">${r.site}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtmlSafe(r.name)}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtmlSafe(r.company)}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtmlSafe(r.role)}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtmlSafe(r.site)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${r.top1Name} (${r.top1Val.toFixed(1)}%)</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${escapeHtmlSafe(r.top1Name)} (${r.top1Val.toFixed(1)}%)</span>
             </td>
             <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${r.low7Name} (${r.low7Val.toFixed(1)}%)</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${escapeHtmlSafe(r.low7Name)} (${r.low7Val.toFixed(1)}%)</span>
             </td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap no-print" onclick="event.stopPropagation()">
               <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="openEditSubmissionModal('${r.id}', event)"
+                  title="Modifica Nome partecipante, Azienda e Ruolo di questo test"
+                  class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] shadow-sm transition">
+                  ✏️ Modifica
+                </button>
                 <button type="button" onclick="openReportPageForRecord(${idx}, false, event)"
                   title="Apri la pagina dedicata del Report Finale (report.html) senza parametri GET nell'URL"
                   class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold text-[11px] border border-blue-200 transition">
