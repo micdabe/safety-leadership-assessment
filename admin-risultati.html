@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Safety Leadership Suite — Versione v30 -->
+<!-- Safety Leadership Suite — Versione v38 -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     // Ripristina stato da window.name (funziona anche in locale file://) o localStorage/sessionStorage
     (function() {
@@ -50,10 +52,17 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; }
+    .print-only { display: none; }
+    .export-only-meta { display: none; }
     @media print {
+      @page { size: A4 landscape; margin: 9mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print { display: none !important; }
+      .print-only { display: block !important; }
       body { background: white !important; }
-      .print-break { page-break-inside: avoid; }
+      main { max-width: 100% !important; padding: 0 !important; }
+      .print-break { page-break-inside: avoid; break-inside: avoid; }
+      .shadow-sm { box-shadow: none !important; }
     }
     /* Regole ad alta priorità per nascondere subito il login quando già autenticati */
     html.is-authenticated #screen-upload { display: none !important; }
@@ -94,8 +103,8 @@
         <button id="btnChangeSource" onclick="logoutAndShowLogin()" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">
           Esci
         </button>
-        <button id="btnPrintReport" onclick="window.print()" class="hidden px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition">
-          Stampa / PDF
+        <button id="btnPrintReport" onclick="exportDashboardPdf()" class="hidden px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+          📄 Esporta PDF
         </button>
       </div>
     </div>
@@ -216,19 +225,55 @@
     <!-- 2A. SCHEDA ANALISI RISULTATI GLOBALI -->
     <section id="screen-dashboard" class="hidden space-y-6">
 
-      <!-- Barra Filtri Interattivi a 7 Colonne -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 no-print">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2">
+      <!-- Intestazione Dedicata per Stampa PDF -->
+      <div id="printDashboardHeader" class="print-only border-b-2 border-slate-900 pb-3 mb-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-600">Safety Leadership Assessment • Report Analisi Risultati</div>
+            <h2 id="printHeaderTitle" class="text-xl font-black text-slate-900 mt-0.5">Analisi Risultati Globali</h2>
+            <p id="printHeaderSubtitle" class="text-xs text-slate-600 mt-0.5">-</p>
+          </div>
+          <div class="text-right text-[11px] text-slate-500">
+            <div id="printHeaderDate" class="font-bold text-slate-700">-</div>
+            <div>Safety Leadership Console</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra Filtri Interattivi a 7 Colonne + Barra Esportazione Slide / PDF -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 no-print" data-export-ignore="true">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Filtri di Analisi</h2>
             <span id="activeRecordsBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
               0 test selezionati
             </span>
+            <button onclick="resetFilters()" class="ml-1 text-xs font-bold text-amber-700 hover:underline">
+              Azzera filtri
+            </button>
           </div>
-          <button onclick="resetFilters()" class="text-xs font-bold text-amber-700 hover:underline">
-            Azzera filtri
-          </button>
+
+          <!-- Azioni Esportazione Grafica per Slide & PDF -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnExportPdfBar" onclick="exportDashboardPdf()"
+              title="Esporta l'intera analisi impaginata in PDF (layout orizzontale ottimizzato)"
+              class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+              <span>📄</span><span>Esporta PDF</span>
+            </button>
+            <button type="button" id="btnExportAllSlidesZip" onclick="exportAllSlidesZip()"
+              title="Scarica un archivio ZIP con tutte le sezioni in file JPG separati ad alta risoluzione pronti per le slide"
+              class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+              <span>🖼️</span><span>Slide JPG Separate (ZIP)</span>
+            </button>
+            <button type="button" id="btnExportFullJpg" onclick="exportFullDashboardJpg()"
+              title="Scarica l'intera pagina di analisi in un'unica immagine JPG ad alta risoluzione"
+              class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition inline-flex items-center gap-1.5">
+              <span>📸</span><span>Tutto in 1 JPG</span>
+            </button>
+          </div>
         </div>
+
+        <div id="exportProgressBanner" class="hidden mb-4 rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-blue-50 border-blue-200 text-blue-900"></div>
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-7 gap-3">
           <div>
@@ -280,97 +325,258 @@
         </div>
       </div>
 
-      <!-- 4 KPI Cards -->
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 print-break">
-        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Test Analizzati</div>
-          <div id="kpi1Value" class="text-2xl font-extrabold text-slate-900">0</div>
-          <div id="kpi1Sub" class="text-xs text-slate-500 mt-1">-</div>
+      <!-- CONTENITORE PRINCIPALE ESPORTABILE -->
+      <div id="dashboardExportWrapper" class="space-y-6">
+
+        <!-- 1. BLOCCO KPI CARDS (Esportabile singolarmente come Slide 1) -->
+        <div id="exportSectionKpi" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 print-break">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm md:text-base">Sintesi Indicatori Chiave (KPI)</h3>
+              <p id="kpiContextSubtitle" class="text-[11px] text-slate-500">Panoramica della selezione corrente</p>
+            </div>
+            <button type="button" onclick="exportSingleCardJpg('exportSectionKpi', '01_kpi_sintesi')" data-export-ignore="true"
+              title="Scarica solo questo riquadro KPI come immagine JPG per le slide"
+              class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition inline-flex items-center gap-1">
+              <span>📷</span><span>JPG</span>
+            </button>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Test Analizzati</div>
+              <div id="kpi1Value" class="text-2xl font-extrabold text-slate-900">0</div>
+              <div id="kpi1Sub" class="text-xs text-slate-500 mt-1">-</div>
+            </div>
+            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Area Dominante Media</div>
+              <div id="kpi2Value" class="text-2xl font-extrabold text-slate-900">-</div>
+              <div id="kpi2Sub" class="text-xs text-emerald-800 mt-1">-</div>
+            </div>
+            <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-1">Bisogno Formativo Medio</div>
+              <div id="kpi3Value" class="text-2xl font-extrabold text-slate-900">-</div>
+              <div id="kpi3Sub" class="text-xs text-amber-900 mt-1">-</div>
+            </div>
+            <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-1">Seconda Leva Media</div>
+              <div id="kpi4Value" class="text-2xl font-extrabold text-slate-900">-</div>
+              <div id="kpi4Sub" class="text-xs text-blue-800 mt-1">-</div>
+            </div>
+          </div>
+
+          <div class="export-only-meta mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-medium flex justify-between">
+            <span>Safety Leadership Assessment — Sintesi KPI</span>
+            <span class="export-meta-stamp"></span>
+          </div>
         </div>
-        <div class="bg-emerald-50 p-5 rounded-2xl shadow-sm border border-emerald-200">
-          <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Area Dominante Media</div>
-          <div id="kpi2Value" class="text-2xl font-extrabold text-slate-900">-</div>
-          <div id="kpi2Sub" class="text-xs text-emerald-800 mt-1">-</div>
+
+        <!-- 2. RIGA GRAFICI PRINCIPALI: RADAR (CON CONFRONTO FLESSIBILE) + GRAFICO AD OMINI -->
+        <div class="grid lg:grid-cols-2 gap-6 items-start">
+
+          <!-- CARD RADAR CON SELETTORE CONFRONTO (MEDIA GLOBALE / WORKSHOP SPECIFICI / NESSUNO) -->
+          <div id="exportSectionRadar" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 print-break">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">Profilo Medio delle 7 Aree (Radar Comparativo)</h3>
+                <p id="radarContextSubtitle" class="text-xs text-slate-500 mt-0.5">
+                  Confronta la media del gruppo filtrato con la media globale o con altri Workshop
+                </p>
+              </div>
+              <button type="button" onclick="exportSingleCardJpg('exportSectionRadar', '02_radar_profilo_7_aree')" data-export-ignore="true"
+                title="Scarica il Grafico Radar come immagine JPG per le slide"
+                class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition inline-flex items-center gap-1 shrink-0">
+                <span>📷</span><span>JPG</span>
+              </button>
+            </div>
+
+            <!-- Controlli Confronto Benchmark (nascosti in stampa e export JPG) -->
+            <div class="no-print bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 space-y-2.5" data-export-ignore="true">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Confronta con:</span>
+                <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 gap-0.5">
+                  <button type="button" id="btnBenchGlobal" onclick="setRadarBenchmarkMode('global')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-slate-900 shadow-xs transition">
+                    🌐 Media Globale
+                  </button>
+                  <button type="button" id="btnBenchWorkshops" onclick="setRadarBenchmarkMode('workshops')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">
+                    🎯 Altri Workshop
+                  </button>
+                  <button type="button" id="btnBenchNone" onclick="setRadarBenchmarkMode('none')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">
+                    🚫 Nessuno
+                  </button>
+                </div>
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer select-none">
+                  <input id="chkRadarBalancedTarget" type="checkbox" checked onchange="onRadarBenchmarkOptionsChange()"
+                    class="w-3.5 h-3.5 accent-amber-600 rounded cursor-pointer" />
+                  <span>Target 14.3%</span>
+                </label>
+              </div>
+
+              <!-- Pannello Scelta Workshop di Confronto (1, alcuni o più) -->
+              <div id="radarWorkshopComparePanel" class="hidden pt-2 border-t border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-slate-700">
+                    Seleziona uno o più Workshop da confrontare:
+                  </span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <div id="compareCombineToggleWrap" class="hidden inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[10px]">
+                      <button type="button" id="btnCombineSeparate" onclick="setCompareCombineMode('separate')"
+                        class="px-2 py-0.5 rounded font-extrabold bg-white text-slate-900 transition">
+                        Curve singole
+                      </button>
+                      <button type="button" id="btnCombineMerged" onclick="setCompareCombineMode('combined')"
+                        class="px-2 py-0.5 rounded font-bold text-slate-600 hover:text-slate-900 transition">
+                        Media combinata
+                      </button>
+                    </div>
+                    <button type="button" onclick="selectAllCompareWorkshops(true)"
+                      class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-[10px] font-bold text-slate-700">
+                      Tutti
+                    </button>
+                    <button type="button" onclick="selectAllCompareWorkshops(false)"
+                      class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-slate-100 text-[10px] font-bold text-slate-700">
+                      Nessuno
+                    </button>
+                  </div>
+                </div>
+                <div id="compareWorkshopsCheckboxes" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <div class="relative h-[340px] flex items-center justify-center">
+              <canvas id="aggRadarChart"></canvas>
+            </div>
+
+            <div class="export-only-meta mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-medium flex justify-between">
+              <span>Safety Leadership Assessment — Profilo Radar 7 Aree</span>
+              <span class="export-meta-stamp"></span>
+            </div>
+          </div>
+
+          <!-- CARD PITTOGRAMMA AD OMINI (PUNTI DI FORZA VS BISOGNI FORMATIVI) -->
+          <div id="exportSectionPictogram" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 print-break">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">Distribuzione Punti di Forza vs Bisogni Formativi</h3>
+                <p id="pictogramSubtitle" class="text-xs text-slate-500 mt-0.5">
+                  Partecipanti per i quali ciascuna area risulta Area Dominante o Bisogno Formativo
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 no-print shrink-0" data-export-ignore="true">
+                <select id="selectPictogramScale" onchange="renderAllAnalytics()"
+                  title="Scala di rappresentazione delle icone omino"
+                  class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-slate-50 text-slate-700 focus:outline-none focus:border-amber-500">
+                  <option value="auto">Scala: Auto</option>
+                  <option value="1">1 omino = 1</option>
+                  <option value="2">1 omino = 2</option>
+                  <option value="5">1 omino = 5</option>
+                </select>
+                <button type="button" onclick="exportSingleCardJpg('exportSectionPictogram', '03_omini_forza_vs_bisogni')"
+                  title="Scarica il Grafico a Omini come immagine JPG per le slide"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition inline-flex items-center gap-1">
+                  <span>📷</span><span>JPG</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Legenda Grafico a Omini (sempre visibile anche in JPG e PDF) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 mb-4 text-[11px]">
+              <div class="flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+                  <svg width="12" height="18" viewBox="0 0 16 26" fill="#10b981" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="4.2" r="3.2"/><path d="M4.2 9.2C2.8 9.2 2 10.3 2 11.8v5.4c0 .8.6 1.4 1.3 1.4.7 0 1.2-.5 1.3-1.2l.3-4.2h.5V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5v-6.2h.6V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5V13.2h.5l.3 4.2c.1.7.6 1.2 1.3 1.2.7 0 1.3-.6 1.3-1.4v-5.4c0-1.5-.8-2.6-2.2-2.6H4.2z"/></svg>
+                  <span>Area Dominante (Forza)</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-bold text-amber-900">
+                  <svg width="12" height="18" viewBox="0 0 16 26" fill="#f59e0b" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="4.2" r="3.2"/><path d="M4.2 9.2C2.8 9.2 2 10.3 2 11.8v5.4c0 .8.6 1.4 1.3 1.4.7 0 1.2-.5 1.3-1.2l.3-4.2h.5V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5v-6.2h.6V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5V13.2h.5l.3 4.2c.1.7.6 1.2 1.3 1.2.7 0 1.3-.6 1.3-1.4v-5.4c0-1.5-.8-2.6-2.2-2.6H4.2z"/></svg>
+                  <span>Bisogno Formativo</span>
+                </span>
+              </div>
+              <span id="pictogramScaleLegend" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-extrabold text-[10px]">
+                1 omino = 1 persona
+              </span>
+            </div>
+
+            <!-- Contenitore Righe a Omini per le 7 Aree -->
+            <div id="domWeakPictogramContainer" class="space-y-2.5"></div>
+
+            <div class="export-only-meta mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-medium flex justify-between">
+              <span>Safety Leadership Assessment — Distribuzione Omini (Forza vs Bisogni)</span>
+              <span class="export-meta-stamp"></span>
+            </div>
+          </div>
         </div>
-        <div class="bg-amber-50 p-5 rounded-2xl shadow-sm border border-amber-200">
-          <div class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1">Bisogno Formativo Medio</div>
-          <div id="kpi3Value" class="text-2xl font-extrabold text-slate-900">-</div>
-          <div id="kpi3Sub" class="text-xs text-amber-900 mt-1">-</div>
+
+        <!-- 3. MATRICE HEATMAP DI CONFRONTO PER GRUPPO (Include Cantiere vs Ufficio e Workshop di Confronto) -->
+        <div id="exportSectionHeatmap" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 print-break">
+          <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+            <div>
+              <h3 class="font-bold text-slate-900 text-lg">Matrice Comparativa (Heatmap) per Gruppo</h3>
+              <p id="heatmapSubtitle" class="text-xs text-slate-500 mt-0.5">
+                Confronta le percentuali medie delle 7 aree per Workshop, Profilo (🏗️ Cantiere vs 🏢 Ufficio), Livello, Sede o Ruolo.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 no-print" data-export-ignore="true">
+              <label id="heatmapIncludeCompareWrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 cursor-pointer select-none">
+                <input id="chkHeatmapIncludeCompare" type="checkbox" checked onchange="renderGroupComparison()"
+                  class="w-3.5 h-3.5 accent-amber-600 rounded cursor-pointer" />
+                <span>Includi workshop di confronto</span>
+              </label>
+
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-600">Raggruppa per:</span>
+                <select id="selectGroupBy" onchange="renderGroupComparison()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:outline-none focus:border-amber-500">
+                  <option value="workshop">Workshop</option>
+                  <option value="target">Profilo (🏗️ Cantiere vs 🏢 Ufficio)</option>
+                  <option value="livello">Livello Workshop</option>
+                  <option value="cantiere">Cantiere / Sede</option>
+                  <option value="azienda">Azienda</option>
+                  <option value="ruolo">Ruolo / Funzione</option>
+                </select>
+              </div>
+
+              <button type="button" onclick="exportSingleCardJpg('exportSectionHeatmap', '04_matrice_confronto_heatmap')"
+                title="Scarica la Matrice Comparativa e Heatmap come immagine JPG per le slide"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition inline-flex items-center gap-1">
+                <span>📷</span><span>JPG</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="relative h-72 mb-6">
+            <canvas id="groupComparisonChart"></canvas>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b-2 border-slate-200 uppercase text-slate-500 bg-slate-50">
+                  <th class="py-3 px-3">Gruppo</th>
+                  <th class="py-3 px-2 text-center">N. Test</th>
+                  <th class="py-3 px-2 text-center">Vision</th>
+                  <th class="py-3 px-2 text-center">Focus</th>
+                  <th class="py-3 px-2 text-center">Influence</th>
+                  <th class="py-3 px-2 text-center">Credibility</th>
+                  <th class="py-3 px-2 text-center">Team</th>
+                  <th class="py-3 px-2 text-center">Comm.</th>
+                  <th class="py-3 px-2 text-center">Feedback</th>
+                  <th class="py-3 px-3">Priorità Formativa (Gap)</th>
+                </tr>
+              </thead>
+              <tbody id="heatmapTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="export-only-meta mt-4 pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-medium flex justify-between">
+            <span>Safety Leadership Assessment — Matrice Comparativa & Heatmap</span>
+            <span class="export-meta-stamp"></span>
+          </div>
         </div>
-        <div class="bg-blue-50 p-5 rounded-2xl shadow-sm border border-blue-200">
-          <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Seconda Leva Media</div>
-          <div id="kpi4Value" class="text-2xl font-extrabold text-slate-900">-</div>
-          <div id="kpi4Sub" class="text-xs text-blue-800 mt-1">-</div>
-        </div>
+
       </div>
-
-      <!-- Riga Grafici Principali -->
-      <div class="grid lg:grid-cols-2 gap-6 print-break">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <h3 class="font-bold text-slate-900 text-base mb-1">Matrice Comparativa (Heatmap) per Gruppo</h3>
-          <p class="text-xs text-slate-500 mb-4">Confronta la media del gruppo filtrato con la media generale e il target bilanciato (14.3%)</p>
-          <div class="relative h-80 flex items-center justify-center">
-            <canvas id="aggRadarChart"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <h3 class="font-bold text-slate-900 text-base mb-1">Distribuzione Punti di Forza vs Bisogni Formativi</h3>
-          <p class="text-xs text-slate-500 mb-4">Numero di partecipanti per i quali ciascuna area risulta Area Dominante o Bisogno Formativo</p>
-          <div class="relative h-80 flex items-center justify-center">
-            <canvas id="domWeakBarChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- MATRICE HEATMAP DI CONFRONTO (Include Cantiere vs Ufficio) -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 print-break">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div>
-            <h3 class="font-bold text-slate-900 text-lg">Profilo Medio delle 7 Aree (Selezione vs Globale)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Confronta le percentuali medie delle 7 aree per Workshop, Profilo (🏗️ Cantiere vs 🏢 Ufficio), Livello, Sede o Ruolo.
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2 no-print">
-            <span class="text-xs font-bold text-slate-600">Raggruppa per:</span>
-            <select id="selectGroupBy" onchange="renderGroupComparison()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:outline-none focus:border-amber-500">
-              <option value="workshop">Workshop</option>
-              <option value="target">Profilo (🏗️ Cantiere vs 🏢 Ufficio)</option>
-              <option value="livello">Livello Workshop</option>
-              <option value="cantiere">Cantiere / Sede</option>
-              <option value="azienda">Azienda</option>
-              <option value="ruolo">Ruolo / Funzione</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="relative h-72 mb-6">
-          <canvas id="groupComparisonChart"></canvas>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b-2 border-slate-200 uppercase text-slate-500 bg-slate-50">
-                <th class="py-3 px-3">Gruppo</th>
-                <th class="py-3 px-2 text-center">N. Test</th>
-                <th class="py-3 px-2 text-center">Vision</th>
-                <th class="py-3 px-2 text-center">Focus</th>
-                <th class="py-3 px-2 text-center">Influence</th>
-                <th class="py-3 px-2 text-center">Credibility</th>
-                <th class="py-3 px-2 text-center">Team</th>
-                <th class="py-3 px-2 text-center">Comm.</th>
-                <th class="py-3 px-2 text-center">Feedback</th>
-                <th class="py-3 px-3">Priorità Formativa (Gap)</th>
-              </tr>
-            </thead>
-            <tbody id="heatmapTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-
     </section>
   </main>
 
@@ -1666,8 +1872,321 @@
       return avg;
     }
 
+    // =========================================================================
+    // CONFRONTO BENCHMARK FLESSIBILE (MEDIA GLOBALE / WORKSHOP SPECIFICI / NESSUNO)
+    // + PITTOGRAMMA AD OMINI + ESPORTAZIONE GRAFICA PDF & SLIDE JPG (ZIP)
+    // =========================================================================
+    let radarBenchmarkMode = "global"; // 'global' | 'workshops' | 'none'
+    let selectedCompareWorkshops = new Set();
+    let compareWorkshopsCombineMode = "separate"; // 'separate' | 'combined'
+
+    const COMPARE_PALETTE = [
+      { border: "#2563eb", bg: "rgba(37, 99, 235, 0.12)" },
+      { border: "#7c3aed", bg: "rgba(124, 58, 237, 0.12)" },
+      { border: "#059669", bg: "rgba(5, 150, 105, 0.12)" },
+      { border: "#db2777", bg: "rgba(219, 39, 119, 0.12)" },
+      { border: "#0891b2", bg: "rgba(8, 145, 178, 0.12)" },
+      { border: "#ea580c", bg: "rgba(234, 88, 12, 0.12)" },
+      { border: "#4f46e5", bg: "rgba(79, 70, 229, 0.12)" },
+      { border: "#0d9488", bg: "rgba(13, 148, 136, 0.12)" }
+    ];
+
+    function escapeHtmlSafe(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getAllWorkshopNamesWithCounts() {
+      const counts = {};
+      allRecords.forEach(r => {
+        const wName = r.workshopName || "Non assegnato";
+        counts[wName] = (counts[wName] || 0) + 1;
+      });
+      const names = [...new Set([...workshopsDB.map(w => w.name), ...Object.keys(counts)])]
+        .filter(Boolean)
+        .sort();
+      return names.map(name => ({ name, count: counts[name] || 0 }));
+    }
+
+    function setRadarBenchmarkMode(mode) {
+      radarBenchmarkMode = mode;
+      const btnMap = {
+        global: document.getElementById("btnBenchGlobal"),
+        workshops: document.getElementById("btnBenchWorkshops"),
+        none: document.getElementById("btnBenchNone")
+      };
+      Object.entries(btnMap).forEach(([k, el]) => {
+        if (!el) return;
+        el.className = (k === mode)
+          ? "px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-slate-900 shadow-xs transition"
+          : "px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition";
+      });
+
+      const panel = document.getElementById("radarWorkshopComparePanel");
+      if (panel) {
+        if (mode === "workshops") {
+          panel.classList.remove("hidden");
+          // Se nessun workshop di confronto è ancora selezionato, pre-seleziona il primo altro workshop disponibile con test
+          if (selectedCompareWorkshops.size === 0) {
+            const activeW = document.getElementById("filterWorkshop")?.value || "ALL";
+            const candidates = getAllWorkshopNamesWithCounts().filter(w => w.count > 0 && w.name !== activeW);
+            if (candidates.length > 0) selectedCompareWorkshops.add(candidates[0].name);
+          }
+          renderCompareWorkshopsSelector();
+        } else {
+          panel.classList.add("hidden");
+        }
+      }
+
+      renderAllAnalytics();
+    }
+
+    function setCompareCombineMode(mode) {
+      compareWorkshopsCombineMode = mode;
+      const bSep = document.getElementById("btnCombineSeparate");
+      const bMer = document.getElementById("btnCombineMerged");
+      if (bSep && bMer) {
+        bSep.className = mode === "separate"
+          ? "px-2 py-0.5 rounded font-extrabold bg-white text-slate-900 transition"
+          : "px-2 py-0.5 rounded font-bold text-slate-600 hover:text-slate-900 transition";
+        bMer.className = mode === "combined"
+          ? "px-2 py-0.5 rounded font-extrabold bg-white text-slate-900 transition"
+          : "px-2 py-0.5 rounded font-bold text-slate-600 hover:text-slate-900 transition";
+      }
+      renderAllAnalytics();
+    }
+
+    function onRadarBenchmarkOptionsChange() {
+      renderAllAnalytics();
+    }
+
+    function toggleCompareWorkshop(wsName, isChecked) {
+      if (isChecked) selectedCompareWorkshops.add(wsName);
+      else selectedCompareWorkshops.delete(wsName);
+      renderCompareWorkshopsSelector();
+      renderAllAnalytics();
+    }
+
+    function selectAllCompareWorkshops(checkAll) {
+      const activeW = document.getElementById("filterWorkshop")?.value || "ALL";
+      const allWs = getAllWorkshopNamesWithCounts().filter(w => w.count > 0);
+      selectedCompareWorkshops.clear();
+      if (checkAll) {
+        allWs.forEach(w => {
+          if (w.name !== activeW) selectedCompareWorkshops.add(w.name);
+        });
+      }
+      renderCompareWorkshopsSelector();
+      renderAllAnalytics();
+    }
+
+    function renderCompareWorkshopsSelector() {
+      const box = document.getElementById("compareWorkshopsCheckboxes");
+      if (!box) return;
+      const activeW = document.getElementById("filterWorkshop")?.value || "ALL";
+      const wsList = getAllWorkshopNamesWithCounts().filter(w => w.count > 0);
+
+      // Rimuovi dalla selezione eventuali workshop che non esistono più
+      const validSet = new Set(wsList.map(w => w.name));
+      for (const n of Array.from(selectedCompareWorkshops)) {
+        if (!validSet.has(n)) selectedCompareWorkshops.delete(n);
+      }
+
+      if (wsList.length === 0) {
+        box.innerHTML = `<span class="text-[11px] text-slate-400 italic">Nessun workshop con test completati disponibile per il confronto.</span>`;
+        return;
+      }
+
+      const combineWrap = document.getElementById("compareCombineToggleWrap");
+      if (combineWrap) {
+        if (selectedCompareWorkshops.size >= 2) combineWrap.classList.remove("hidden");
+        else combineWrap.classList.add("hidden");
+      }
+
+      box.innerHTML = wsList.map(w => {
+        const isCurrentFiltered = (activeW !== "ALL" && w.name === activeW);
+        const isChecked = selectedCompareWorkshops.has(w.name);
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer select-none transition ${
+            isChecked
+              ? "bg-blue-50 border-blue-400 text-blue-950 font-extrabold"
+              : (isCurrentFiltered ? "bg-amber-50/70 border-amber-300 text-amber-900 font-semibold" : "bg-white border-slate-200 hover:border-slate-300 text-slate-700 font-semibold")
+          }">
+            <input type="checkbox" ${isChecked ? "checked" : ""}
+              onchange="toggleCompareWorkshop('${escapeHtmlSafe(w.name).replace(/'/g, "\'")}', this.checked)"
+              class="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer shrink-0" />
+            <span class="truncate max-w-[180px]" title="${escapeHtmlSafe(w.name)}">${escapeHtmlSafe(w.name)}</span>
+            <span class="text-[10px] font-mono opacity-70">(${w.count})</span>
+            ${isCurrentFiltered ? `<span class="px-1 rounded bg-amber-200 text-amber-950 text-[9px] font-black">ATTIVO</span>` : ""}
+          </label>
+        `;
+      }).join("");
+    }
+
+    function getActiveFilterSummaryText() {
+      const parts = [];
+      const wVal = document.getElementById("filterWorkshop")?.value || "ALL";
+      const tVal = document.getElementById("filterTarget")?.value || "ALL";
+      const lVal = document.getElementById("filterLevel")?.value || "ALL";
+      const cVal = document.getElementById("filterCompany")?.value || "ALL";
+      const sVal = document.getElementById("filterSite")?.value || "ALL";
+      const rVal = document.getElementById("filterRole")?.value || "ALL";
+      const qVal = (document.getElementById("filterSearch")?.value || "").trim();
+
+      parts.push(wVal === "ALL" ? "Tutti i Workshop" : `Workshop: ${wVal}`);
+      if (tVal !== "ALL") parts.push(tVal === "Office / HQ" ? "Ufficio/HQ" : "Cantiere/Site");
+      if (lVal !== "ALL") parts.push(`Livello: ${lVal}`);
+      if (cVal !== "ALL") parts.push(`Azienda: ${cVal}`);
+      if (sVal !== "ALL") parts.push(`Sede: ${sVal}`);
+      if (rVal !== "ALL") parts.push(`Ruolo: ${rVal}`);
+      if (qVal) parts.push(`Filtro nome: "${qVal}"`);
+      parts.push(`N = ${filteredRecords.length} test`);
+      return parts.join(" • ");
+    }
+
+    function updateExportAndPrintStamps() {
+      const summary = getActiveFilterSummaryText();
+      const todayStr = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const stamp = `${summary} • ${todayStr}`;
+
+      const kpiSub = document.getElementById("kpiContextSubtitle");
+      if (kpiSub) kpiSub.textContent = summary;
+
+      const pTitle = document.getElementById("printHeaderTitle");
+      const wVal = document.getElementById("filterWorkshop")?.value || "ALL";
+      if (pTitle) pTitle.textContent = (wVal !== "ALL") ? `Analisi Risultati — ${wVal}` : "Analisi Risultati Globali";
+
+      const pSub = document.getElementById("printHeaderSubtitle");
+      if (pSub) pSub.textContent = summary;
+
+      const pDate = document.getElementById("printHeaderDate");
+      if (pDate) pDate.textContent = `Esportato il ${todayStr}`;
+
+      document.querySelectorAll(".export-meta-stamp").forEach(el => {
+        el.textContent = stamp;
+      });
+    }
+
+    function buildOminoSvg(fillColor, opacity = 1, sizePx = 15) {
+      const h = Math.round(sizePx * 1.55);
+      return `<svg width="${sizePx}" height="${h}" viewBox="0 0 16 26" fill="${fillColor}" style="opacity:${opacity};display:inline-block;flex-shrink:0;" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="4.2" r="3.2"/><path d="M4.2 9.2C2.8 9.2 2 10.3 2 11.8v5.4c0 .8.6 1.4 1.3 1.4.7 0 1.2-.5 1.3-1.2l.3-4.2h.5V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5v-6.2h.6V24c0 .9.7 1.5 1.4 1.5s1.4-.6 1.4-1.5V13.2h.5l.3 4.2c.1.7.6 1.2 1.3 1.2.7 0 1.3-.6 1.3-1.4v-5.4c0-1.5-.8-2.6-2.2-2.6H4.2z"/></svg>`;
+    }
+
+    function renderDomWeakPictogram(domCounts, lowCounts, domNames, lowNames) {
+      const container = document.getElementById("domWeakPictogramContainer");
+      if (!container) return;
+
+      const totalN = filteredRecords.length;
+      if (totalN === 0) {
+        container.innerHTML = `<div class="py-12 text-center text-xs text-slate-400 italic bg-slate-50 rounded-xl border border-dashed border-slate-200">Nessun test nella selezione corrente.</div>`;
+        return;
+      }
+
+      const maxCount = Math.max(
+        1,
+        ...AREA_KEYS.map(a => Math.max(domCounts[a.id] || 0, lowCounts[a.id] || 0))
+      );
+
+      const scaleMode = document.getElementById("selectPictogramScale")?.value || "auto";
+      let unitPerIcon = 1;
+      if (scaleMode === "auto") {
+        if (maxCount > 90) unitPerIcon = 5;
+        else if (maxCount > 36) unitPerIcon = 2;
+        else unitPerIcon = 1;
+      } else {
+        unitPerIcon = Math.max(1, parseInt(scaleMode, 10) || 1);
+      }
+
+      // Dimensione adattiva omino per mantenere la card compatta e leggibile su slide
+      const maxIconsInRow = Math.ceil(maxCount / unitPerIcon);
+      const iconW = maxIconsInRow > 24 ? 11 : (maxIconsInRow > 14 ? 13 : 15);
+
+      const scaleBadge = document.getElementById("pictogramScaleLegend");
+      if (scaleBadge) {
+        scaleBadge.textContent = unitPerIcon === 1
+          ? "1 omino = 1 partecipante"
+          : `1 omino = ${unitPerIcon} partecipanti`;
+      }
+
+      const subEl = document.getElementById("pictogramSubtitle");
+      if (subEl) {
+        subEl.textContent = `Distribuzione su ${totalN} partecipanti (Area Dominante vs Bisogno Formativo)`;
+      }
+
+      const renderOminiCluster = (count, colorHex, labelPrefix, namesArr) => {
+        if (!count || count <= 0) {
+          return `<span class="text-[11px] text-slate-300 italic font-medium">—</span>`;
+        }
+        const fullIcons = Math.floor(count / unitPerIcon);
+        const remainder = count % unitPerIcon;
+        let iconsHtml = "";
+        for (let i = 0; i < fullIcons; i++) {
+          iconsHtml += buildOminoSvg(colorHex, 1, iconW);
+        }
+        if (remainder > 0) {
+          iconsHtml += buildOminoSvg(colorHex, 0.45, iconW);
+        }
+        const namesPreview = (namesArr && namesArr.length > 0 && namesArr.length <= 15)
+          ? ` — ${namesArr.join(", ")}`
+          : "";
+        const pct = ((count / totalN) * 100).toFixed(0);
+        return `
+          <div class="flex flex-wrap items-center gap-[3px]" title="${escapeHtmlSafe(`${labelPrefix}: ${count} su ${totalN} (${pct}%)${namesPreview}`)}">
+            ${iconsHtml}
+          </div>
+        `;
+      };
+
+      container.innerHTML = AREA_KEYS.map(area => {
+        const dCount = domCounts[area.id] || 0;
+        const lCount = lowCounts[area.id] || 0;
+        const dPct = ((dCount / totalN) * 100).toFixed(0);
+        const lPct = ((lCount / totalN) * 100).toFixed(0);
+
+        return `
+          <div class="rounded-xl border border-slate-200/90 bg-slate-50/50 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="sm:w-32 shrink-0 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${area.color}"></span>
+              <span class="font-extrabold text-slate-900 text-xs tracking-tight">${area.name}</span>
+            </div>
+
+            <div class="flex-grow space-y-1.5 min-w-0">
+              <!-- Riga Punti di Forza (Omini Verdi) -->
+              <div class="flex items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2.5 py-1 min-h-[28px]">
+                <div class="flex-grow min-w-0">
+                  ${renderOminiCluster(dCount, "#10b981", `${area.name} • Area Dominante`, domNames[area.id])}
+                </div>
+                <span class="shrink-0 text-[11px] font-extrabold whitespace-nowrap ${dCount > 0 ? 'text-emerald-800' : 'text-slate-400'}">
+                  ${dCount} <span class="font-semibold text-[10px] opacity-75">(${dPct}%)</span>
+                </span>
+              </div>
+
+              <!-- Riga Bisogni Formativi (Omini Ambra) -->
+              <div class="flex items-center justify-between gap-2 bg-amber-50/60 border border-amber-100 rounded-lg px-2.5 py-1 min-h-[28px]">
+                <div class="flex-grow min-w-0">
+                  ${renderOminiCluster(lCount, "#f59e0b", `${area.name} • Bisogno Formativo`, lowNames[area.id])}
+                </div>
+                <span class="shrink-0 text-[11px] font-extrabold whitespace-nowrap ${lCount > 0 ? 'text-amber-900' : 'text-slate-400'}">
+                  ${lCount} <span class="font-semibold text-[10px] opacity-75">(${lPct}%)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderAllAnalytics() {
       document.getElementById("activeRecordsBadge").textContent = `${filteredRecords.length} di ${allRecords.length} test selezionati`;
+
+      if (radarBenchmarkMode === "workshops") {
+        renderCompareWorkshopsSelector();
+      }
+      updateExportAndPrintStamps();
 
       const globalAvg = computeGroupAverages(allRecords);
       const filteredAvg = computeGroupAverages(filteredRecords);
@@ -1686,7 +2205,114 @@
         document.getElementById("kpi3Sub").textContent = `Media: ${filteredAvg[sortedAvg[6].id].toFixed(1)}%`;
         document.getElementById("kpi4Value").textContent = sortedAvg[1].name;
         document.getElementById("kpi4Sub").textContent = `Media: ${filteredAvg[sortedAvg[1].id].toFixed(1)}%`;
+      } else {
+        document.getElementById("kpi2Value").textContent = "-";
+        document.getElementById("kpi2Sub").textContent = "Nessun dato";
+        document.getElementById("kpi3Value").textContent = "-";
+        document.getElementById("kpi3Sub").textContent = "Nessun dato";
+        document.getElementById("kpi4Value").textContent = "-";
+        document.getElementById("kpi4Sub").textContent = "Nessun dato";
       }
+
+      // Costruzione dataset del Radar in base alla modalità di confronto scelta
+      const activeW = document.getElementById("filterWorkshop")?.value || "ALL";
+      const mainSeriesLabel = (activeW !== "ALL")
+        ? `${activeW} (N=${filteredRecords.length})`
+        : `Selezione Attuale (N=${filteredRecords.length})`;
+
+      const radarDatasets = [
+        {
+          label: mainSeriesLabel,
+          data: AREA_KEYS.map(a => Number(filteredAvg[a.id].toFixed(1))),
+          backgroundColor: "rgba(245, 158, 11, 0.24)",
+          borderColor: "#d97706",
+          pointBackgroundColor: "#d97706",
+          borderWidth: 2.8
+        }
+      ];
+
+      let radarSubText = `Selezione attuale (N=${filteredRecords.length})`;
+
+      if (radarBenchmarkMode === "global") {
+        radarDatasets.push({
+          label: `Media Globale (N=${allRecords.length})`,
+          data: AREA_KEYS.map(a => Number(globalAvg[a.id].toFixed(1))),
+          backgroundColor: "rgba(37, 99, 235, 0.08)",
+          borderColor: "#2563eb",
+          pointBackgroundColor: "#2563eb",
+          borderWidth: 2
+        });
+        radarSubText = `${mainSeriesLabel} vs Media Globale (N=${allRecords.length})`;
+      } else if (radarBenchmarkMode === "workshops") {
+        const chosenNames = Array.from(selectedCompareWorkshops);
+        if (chosenNames.length === 1) {
+          const wName = chosenNames[0];
+          const wRecs = allRecords.filter(r => r.workshopName === wName);
+          if (wRecs.length > 0) {
+            const wAvg = computeGroupAverages(wRecs);
+            radarDatasets.push({
+              label: `${wName} (N=${wRecs.length})`,
+              data: AREA_KEYS.map(a => Number(wAvg[a.id].toFixed(1))),
+              backgroundColor: COMPARE_PALETTE[0].bg,
+              borderColor: COMPARE_PALETTE[0].border,
+              pointBackgroundColor: COMPARE_PALETTE[0].border,
+              borderWidth: 2.2
+            });
+            radarSubText = `${mainSeriesLabel} vs ${wName} (N=${wRecs.length})`;
+          }
+        } else if (chosenNames.length >= 2) {
+          if (compareWorkshopsCombineMode === "combined") {
+            const chosenSet = new Set(chosenNames);
+            const combinedRecs = allRecords.filter(r => chosenSet.has(r.workshopName));
+            if (combinedRecs.length > 0) {
+              const cAvg = computeGroupAverages(combinedRecs);
+              radarDatasets.push({
+                label: `Media ${chosenNames.length} Workshop selezionati (N=${combinedRecs.length})`,
+                data: AREA_KEYS.map(a => Number(cAvg[a.id].toFixed(1))),
+                backgroundColor: "rgba(37, 99, 235, 0.10)",
+                borderColor: "#2563eb",
+                pointBackgroundColor: "#2563eb",
+                borderWidth: 2.2
+              });
+              radarSubText = `${mainSeriesLabel} vs Media combinata di ${chosenNames.length} Workshop (N=${combinedRecs.length})`;
+            }
+          } else {
+            chosenNames.forEach((wName, i) => {
+              const wRecs = allRecords.filter(r => r.workshopName === wName);
+              if (wRecs.length === 0) return;
+              const wAvg = computeGroupAverages(wRecs);
+              const col = COMPARE_PALETTE[i % COMPARE_PALETTE.length];
+              radarDatasets.push({
+                label: `${wName} (N=${wRecs.length})`,
+                data: AREA_KEYS.map(a => Number(wAvg[a.id].toFixed(1))),
+                backgroundColor: col.bg,
+                borderColor: col.border,
+                pointBackgroundColor: col.border,
+                borderWidth: 2
+              });
+            });
+            radarSubText = `${mainSeriesLabel} vs ${chosenNames.length} Workshop selezionati`;
+          }
+        } else {
+          radarSubText = `${mainSeriesLabel} — seleziona uno o più Workshop da confrontare`;
+        }
+      }
+
+      const showTarget = document.getElementById("chkRadarBalancedTarget")?.checked !== false;
+      if (showTarget) {
+        radarDatasets.push({
+          label: "Target Bilanciato (14.3%)",
+          data: AREA_KEYS.map(() => 14.3),
+          backgroundColor: "transparent",
+          borderColor: "#94a3b8",
+          borderDash: [5, 4],
+          pointRadius: 0,
+          borderWidth: 1.5
+        });
+      }
+
+      const radarSubEl = document.getElementById("radarContextSubtitle");
+      if (radarSubEl) radarSubEl.textContent = radarSubText;
 
       const radarCtx = document.getElementById("aggRadarChart").getContext("2d");
       if (aggRadarInstance) aggRadarInstance.destroy();
@@ -1694,48 +2320,49 @@
         type: "radar",
         data: {
           labels: AREA_KEYS.map(a => a.name),
-          datasets: [
-            {
-              label: "Media Selezione (%)",
-              data: AREA_KEYS.map(a => Number(filteredAvg[a.id].toFixed(1))),
-              backgroundColor: "rgba(245, 158, 11, 0.25)",
-              borderColor: "#d97706",
-              borderWidth: 2.5
-            },
-            {
-              label: "Media Globale (%)",
-              data: AREA_KEYS.map(a => Number(globalAvg[a.id].toFixed(1))),
-              backgroundColor: "rgba(37, 99, 235, 0.08)",
-              borderColor: "#2563eb",
-              borderWidth: 1.5
-            }
-          ]
+          datasets: radarDatasets
         },
-        options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { r: { beginAtZero: true, suggestedMax: 22 } } }
+        options: {
+          animation: false,
+          devicePixelRatio: 2,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { boxWidth: 12, padding: 12, font: { size: 11, weight: "600" } }
+            }
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              suggestedMax: 22,
+              ticks: { stepSize: 5, font: { size: 10 } },
+              pointLabels: { font: { size: 11, weight: "700" }, color: "#1e293b" }
+            }
+          }
+        }
       });
 
+      // Calcolo conteggi per Grafico a Omini (Punti di Forza vs Bisogni Formativi)
       const domCounts = {};
       const lowCounts = {};
-      AREA_KEYS.forEach(a => { domCounts[a.id] = 0; lowCounts[a.id] = 0; });
+      const domNames = {};
+      const lowNames = {};
+      AREA_KEYS.forEach(a => {
+        domCounts[a.id] = 0;
+        lowCounts[a.id] = 0;
+        domNames[a.id] = [];
+        lowNames[a.id] = [];
+      });
       filteredRecords.forEach(r => {
         domCounts[r.top1Id] = (domCounts[r.top1Id] || 0) + 1;
         lowCounts[r.low7Id] = (lowCounts[r.low7Id] || 0) + 1;
+        if (domNames[r.top1Id]) domNames[r.top1Id].push(r.name);
+        if (lowNames[r.low7Id]) lowNames[r.low7Id].push(r.name);
       });
 
-      const barCtx = document.getElementById("domWeakBarChart").getContext("2d");
-      if (domWeakBarInstance) domWeakBarInstance.destroy();
-      domWeakBarInstance = new Chart(barCtx, {
-        type: "bar",
-        data: {
-          labels: AREA_KEYS.map(a => a.name),
-          datasets: [
-            { label: "Area Dominante", data: AREA_KEYS.map(a => domCounts[a.id]), backgroundColor: "#10b981", borderRadius: 6 },
-            { label: "Bisogno Formativo", data: AREA_KEYS.map(a => lowCounts[a.id]), backgroundColor: "#f59e0b", borderRadius: 6 }
-          ]
-        },
-        options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-      });
-
+      renderDomWeakPictogram(domCounts, lowCounts, domNames, lowNames);
       renderGroupComparison();
     }
 
@@ -1751,7 +2378,17 @@
       };
       const recKey = propMap[groupField] || "workshopName";
 
+      const includeCompareWrap = document.getElementById("heatmapIncludeCompareWrap");
+      const canIncludeCompare = (radarBenchmarkMode === "workshops" && selectedCompareWorkshops.size > 0 && groupField === "workshop");
+      if (includeCompareWrap) {
+        if (canIncludeCompare) includeCompareWrap.classList.remove("hidden");
+        else includeCompareWrap.classList.add("hidden");
+      }
+      const includeCompareChecked = canIncludeCompare && (document.getElementById("chkHeatmapIncludeCompare")?.checked !== false);
+
       const groupsMap = {};
+      const compareGroupNames = new Set();
+
       filteredRecords.forEach(r => {
         let gName = r[recKey] || "Non assegnato";
         if (groupField === "target") {
@@ -1761,12 +2398,49 @@
         groupsMap[gName].push(r);
       });
 
-      const groupStats = Object.keys(groupsMap).sort().map(gName => {
+      if (includeCompareChecked) {
+        selectedCompareWorkshops.forEach(wName => {
+          if (!groupsMap[wName]) {
+            const wRecs = allRecords.filter(r => r.workshopName === wName);
+            if (wRecs.length > 0) {
+              groupsMap[wName] = wRecs;
+              compareGroupNames.add(wName);
+            }
+          }
+        });
+      }
+
+      const groupStats = Object.keys(groupsMap).sort((a, b) => {
+        const aIsComp = compareGroupNames.has(a) ? 1 : 0;
+        const bIsComp = compareGroupNames.has(b) ? 1 : 0;
+        if (aIsComp !== bIsComp) return aIsComp - bIsComp;
+        return a.localeCompare(b);
+      }).map(gName => {
         const recs = groupsMap[gName];
         const avg = computeGroupAverages(recs);
         const sorted = [...AREA_KEYS].sort((a, b) => avg[a.id] - avg[b.id]);
-        return { groupName: gName, count: recs.length, avg, lowestArea: sorted[0].name, lowestVal: avg[sorted[0].id] };
+        return {
+          groupName: gName,
+          isCompareOnly: compareGroupNames.has(gName),
+          count: recs.length,
+          avg,
+          lowestArea: sorted[0].name,
+          lowestVal: avg[sorted[0].id]
+        };
       });
+
+      const hmSub = document.getElementById("heatmapSubtitle");
+      if (hmSub) {
+        const labelMap = {
+          workshop: "Workshop",
+          target: "Profilo (Cantiere vs Ufficio)",
+          livello: "Livello Workshop",
+          cantiere: "Cantiere / Sede",
+          azienda: "Azienda",
+          ruolo: "Ruolo / Funzione"
+        };
+        hmSub.textContent = `Raggruppamento per ${labelMap[groupField] || groupField} • ${groupStats.length} gruppi visualizzati${includeCompareChecked && compareGroupNames.size > 0 ? ` (inclusi ${compareGroupNames.size} workshop di confronto)` : ""}`;
+      }
 
       const ctx = document.getElementById("groupComparisonChart").getContext("2d");
       if (groupCompChartInstance) groupCompChartInstance.destroy();
@@ -1777,10 +2451,22 @@
           datasets: AREA_KEYS.map(area => ({
             label: area.name,
             data: groupStats.map(g => Number(g.avg[area.id].toFixed(1))),
-            backgroundColor: area.color
+            backgroundColor: area.color,
+            borderRadius: 4
           }))
         },
-        options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        options: {
+          animation: false,
+          devicePixelRatio: 2,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11, weight: "600" } } }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => v + "%" } }
+          }
+        }
       });
 
       document.getElementById("heatmapTableBody").innerHTML = groupStats.map(g => {
@@ -1793,8 +2479,11 @@
         }).join("");
 
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 font-bold text-slate-900">${g.groupName}</td>
+          <tr class="hover:bg-slate-50 ${g.isCompareOnly ? 'bg-blue-50/40' : ''}">
+            <td class="py-3 px-3 font-bold text-slate-900">
+              ${escapeHtmlSafe(g.groupName)}
+              ${g.isCompareOnly ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-extrabold uppercase">Confronto</span>` : ""}
+            </td>
             <td class="py-3 px-2 text-center font-semibold text-slate-600">${g.count}</td>
             ${cells}
             <td class="py-3 px-3">
@@ -1805,6 +2494,171 @@
           </tr>
         `;
       }).join("");
+    }
+
+    // =========================================================================
+    // MOTORE ESPORTAZIONE GRAFICA: PDF & SLIDE JPG AD ALTA RISOLUZIONE (ZIP / SINGOLO)
+    // =========================================================================
+    function showExportBanner(msg, isError = false, autoHideMs = 0) {
+      const b = document.getElementById("exportProgressBanner");
+      if (!b) return;
+      b.className = isError
+        ? "mb-4 rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-red-50 border-red-200 text-red-700"
+        : "mb-4 rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-900";
+      b.textContent = msg;
+      b.classList.remove("hidden");
+      if (autoHideMs > 0) {
+        setTimeout(() => b.classList.add("hidden"), autoHideMs);
+      }
+    }
+
+    function sanitizeFilenamePart(str) {
+      return String(str || "global")
+        .toLowerCase()
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 40) || "global";
+    }
+
+    function exportDashboardPdf() {
+      updateExportAndPrintStamps();
+      setTimeout(() => window.print(), 120);
+    }
+
+    async function captureElementToJpgDataUrl(elementId, scaleVal = 2.5) {
+      if (typeof html2canvas !== "function") {
+        throw new Error("Libreria html2canvas non caricata (verifica la connessione internet).");
+      }
+      const el = document.getElementById(elementId);
+      if (!el) throw new Error("Elemento da esportare non trovato: " + elementId);
+
+      updateExportAndPrintStamps();
+
+      const canvas = await html2canvas(el, {
+        scale: scaleVal,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+        windowWidth: Math.max(document.documentElement.scrollWidth, 1280),
+        onclone: (clonedDoc) => {
+          const clonedEl = clonedDoc.getElementById(elementId);
+          if (!clonedEl) return;
+          clonedEl.querySelectorAll('[data-export-ignore="true"], .no-print').forEach(node => {
+            node.style.display = "none";
+          });
+          clonedEl.querySelectorAll(".export-only-meta").forEach(node => {
+            node.style.display = "flex";
+          });
+          clonedEl.querySelectorAll(".overflow-x-auto").forEach(node => {
+            node.style.overflow = "visible";
+          });
+          clonedEl.style.padding = "24px";
+          clonedEl.style.borderRadius = "0px";
+          clonedEl.style.border = "none";
+          clonedEl.style.boxShadow = "none";
+          clonedEl.style.backgroundColor = "#ffffff";
+        }
+      });
+
+      return canvas.toDataURL("image/jpeg", 0.95);
+    }
+
+    function triggerDownloadDataUrl(dataUrl, filename) {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    async function exportSingleCardJpg(elementId, baseFilename) {
+      const wVal = document.getElementById("filterWorkshop")?.value || "ALL";
+      const suffix = wVal === "ALL" ? "globale" : sanitizeFilenamePart(wVal);
+      const filename = `${baseFilename}_${suffix}.jpg`;
+
+      showExportBanner(`⏳ Generazione immagine JPG ad alta risoluzione (${filename})...`);
+      try {
+        const dataUrl = await captureElementToJpgDataUrl(elementId, 2.5);
+        triggerDownloadDataUrl(dataUrl, filename);
+        showExportBanner(`✓ Slide JPG scaricata: ${filename}`, false, 3500);
+      } catch (err) {
+        showExportBanner("Errore esportazione JPG: " + err.message, true);
+      }
+    }
+
+    async function exportFullDashboardJpg() {
+      const btn = document.getElementById("btnExportFullJpg");
+      if (btn) btn.disabled = true;
+      const wVal = document.getElementById("filterWorkshop")?.value || "ALL";
+      const suffix = wVal === "ALL" ? "globale" : sanitizeFilenamePart(wVal);
+      const filename = `safety_leadership_analisi_${suffix}.jpg`;
+
+      showExportBanner("⏳ Generazione immagine JPG completa della dashboard...");
+      try {
+        const dataUrl = await captureElementToJpgDataUrl("dashboardExportWrapper", 2.2);
+        triggerDownloadDataUrl(dataUrl, filename);
+        showExportBanner(`✓ Immagine JPG completa scaricata: ${filename}`, false, 4000);
+      } catch (err) {
+        showExportBanner("Errore esportazione JPG completa: " + err.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function exportAllSlidesZip() {
+      const btn = document.getElementById("btnExportAllSlidesZip");
+      if (btn) btn.disabled = true;
+
+      const wVal = document.getElementById("filterWorkshop")?.value || "ALL";
+      const suffix = wVal === "ALL" ? "globale" : sanitizeFilenamePart(wVal);
+      const slides = [
+        { id: "exportSectionKpi", name: `01_kpi_sintesi_${suffix}.jpg`, scale: 2.5 },
+        { id: "exportSectionRadar", name: `02_radar_7_aree_${suffix}.jpg`, scale: 2.5 },
+        { id: "exportSectionPictogram", name: `03_omini_forza_vs_bisogni_${suffix}.jpg`, scale: 2.5 },
+        { id: "exportSectionHeatmap", name: `04_matrice_confronto_heatmap_${suffix}.jpg`, scale: 2.3 },
+        { id: "dashboardExportWrapper", name: `00_dashboard_completa_${suffix}.jpg`, scale: 2.0 }
+      ];
+
+      try {
+        showExportBanner("⏳ Generazione delle 5 immagini JPG ad alta risoluzione per le slide (attendere qualche secondo)...");
+        const captured = [];
+        for (let i = 0; i < slides.length; i++) {
+          const s = slides[i];
+          showExportBanner(`⏳ Acquisizione slide ${i + 1}/${slides.length}: ${s.name}...`);
+          const dataUrl = await captureElementToJpgDataUrl(s.id, s.scale);
+          captured.push({ name: s.name, dataUrl });
+        }
+
+        if (typeof JSZip === "function") {
+          const zip = new JSZip();
+          captured.forEach(item => {
+            const base64Data = item.dataUrl.split(",")[1];
+            zip.file(item.name, base64Data, { base64: true });
+          });
+          const blob = await zip.generateAsync({ type: "blob" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `slide_safety_leadership_${suffix}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showExportBanner(`✓ Pacchetto ZIP scaricato con 5 slide JPG ad alta risoluzione (slide_safety_leadership_${suffix}.zip)!`, false, 5000);
+        } else {
+          // Fallback: scarica i file JPG singolarmente
+          captured.forEach((item, idx) => {
+            setTimeout(() => triggerDownloadDataUrl(item.dataUrl, item.name), idx * 350);
+          });
+          showExportBanner("✓ Download avviato per tutte le 5 immagini JPG separate!", false, 5000);
+        }
+      } catch (err) {
+        showExportBanner("Errore esportazione Slide JPG: " + err.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function renderParticipantsTable() {
